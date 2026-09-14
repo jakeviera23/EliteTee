@@ -297,6 +297,8 @@ Deno.serve(async (req) => {
     memberProfileId: String(application.member_profile_id),
     interval: parsed.interval,
     priceId,
+    // Fresh key per invoke so cancel → retry creates a usable new Checkout Session.
+    attemptKey: crypto.randomUUID(),
   });
 
   try {

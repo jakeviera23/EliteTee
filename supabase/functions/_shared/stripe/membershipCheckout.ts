@@ -204,8 +204,16 @@ export function buildMembershipCheckoutIdempotencyKey(options: {
   memberProfileId: string;
   interval: MembershipCheckoutInterval;
   priceId: string;
+  attemptKey?: string;
+  nowMs?: number;
 }): string {
-  return `elitetee-checkout:${options.memberProfileId}:${options.interval}:${options.priceId}`;
+  const base = `elitetee-checkout:${options.memberProfileId}:${options.interval}:${options.priceId}`;
+  const attempt = options.attemptKey?.trim();
+  if (attempt) {
+    return `${base}:attempt:${attempt}`;
+  }
+  const bucket = Math.floor((options.nowMs ?? Date.now()) / 30_000);
+  return `${base}:t${bucket}`;
 }
 
 export function assertMembershipCheckoutCallerBinding(options: {

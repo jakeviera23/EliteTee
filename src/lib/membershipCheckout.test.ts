@@ -257,13 +257,43 @@ describe("checkout metadata and redirects", () => {
     });
   });
 
-  it("builds a stable idempotency key per profile/interval/price", () => {
+  it("builds distinct idempotency keys so cancel→retry is not trapped", () => {
+    const shared = {
+      memberProfileId: "profile-1",
+      interval: "year" as const,
+      priceId: SANDBOX_PRICES.standardYearly,
+    };
+    const first = buildMembershipCheckoutIdempotencyKey({
+      ...shared,
+      attemptKey: "attempt-a",
+    });
+    const second = buildMembershipCheckoutIdempotencyKey({
+      ...shared,
+      attemptKey: "attempt-b",
+    });
+    expect(first).not.toBe(second);
+    expect(first).toContain("attempt:attempt-a");
     expect(
       buildMembershipCheckoutIdempotencyKey({
-        memberProfileId: "profile-1",
-        interval: "year",
-        priceId: SANDBOX_PRICES.standardYearly,
+        ...shared,
+        nowMs: 0,
       }),
-    ).toBe(`elitetee-checkout:profile-1:year:${SANDBOX_PRICES.standardYearly}`);
+    ).toBe(
+      buildMembershipCheckoutIdempotencyKey({
+        ...shared,
+        nowMs: 10_000,
+      }),
+    );
+    expect(
+      buildMembershipCheckoutIdempotencyKey({
+        ...shared,
+        nowMs: 0,
+      }),
+    ).not.toBe(
+      buildMembershipCheckoutIdempotencyKey({
+        ...shared,
+        nowMs: 30_000,
+      }),
+    );
   });
 });

@@ -4,9 +4,8 @@
  * Server selects Stripe Price IDs from membership_billing.pricing_tier + env map.
  * Never trust client price IDs, tiers, or amounts.
  *
- * Sandbox QA (Stage 7): re-test Checkout idempotency — a member who cancels
- * Checkout must still be able to start another legitimate session without getting
- * stuck behind an old Stripe Idempotency-Key / open session.
+ * Idempotency: always pass a fresh attemptKey per intentional Checkout start so
+ * cancel → retry cannot reuse an abandoned Stripe Checkout Session.
  */
 
 import type {
@@ -229,12 +228,31 @@ export function buildMembershipCheckoutRedirectUrls(options: {
   };
 }
 
+/**
+ * Stripe Idempotency-Key for Checkout Session create.
+ *
+ * A stable key of only profile+interval+price traps users who cancel Checkout and
+ * retry — Stripe replays the abandoned session for ~24h. Pass a fresh `attemptKey`
+ * (random UUID) on each intentional checkout start. Without attemptKey, a short
+ * time bucket only reduces accidental double-submits.
+ */
+export const MEMBERSHIP_CHECKOUT_IDEMPOTENCY_WINDOW_MS = 30_000;
+
 export function buildMembershipCheckoutIdempotencyKey(options: {
   memberProfileId: string;
   interval: MembershipCheckoutInterval;
   priceId: string;
+  /** Fresh per intentional Checkout start (cancel → retry must pass a new value). */
+  attemptKey?: string;
+  nowMs?: number;
 }): string {
-  return `elitetee-checkout:${options.memberProfileId}:${options.interval}:${options.priceId}`;
+  const base = `elitetee-checkout:${options.memberProfileId}:${options.interval}:${options.priceId}`;
+  const attempt = options.attemptKey?.trim();
+  if (attempt) {
+    return `${base}:attempt:${attempt}`;
+  }
+  const bucket = Math.floor((options.nowMs ?? Date.now()) / MEMBERSHIP_CHECKOUT_IDEMPOTENCY_WINDOW_MS);
+  return `${base}:t${bucket}`;
 }
 
 /**
