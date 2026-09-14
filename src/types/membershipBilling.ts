@@ -1,12 +1,13 @@
 /**
  * Membership billing types (Stripe subscriptions V1).
- * Entitlement is derived server-side from billing_source + stripe_subscription_status.
- * No past-due grace in V1.
+ * Entitlement is derived server-side — never trust the client for price IDs or tier.
  */
 
-export type MembershipBillingSource = "stripe" | "grandfathered" | "comped";
+export type MembershipBillingSource = "none" | "stripe" | "grandfathered" | "comped";
 
-/** Subset of Stripe Subscription.status values we persist as raw text. */
+export type MembershipPricingTier = "founding" | "standard";
+
+/** Subset of Stripe Subscription.status values we may persist as raw text. */
 export type StripeSubscriptionStatus =
   | "active"
   | "trialing"
@@ -24,6 +25,10 @@ export type MembershipBillingRecord = {
   membership_application_id: string | null;
   user_id: string | null;
   billing_source: MembershipBillingSource;
+  pricing_tier: MembershipPricingTier;
+  billing_required: boolean;
+  /** NULL until launch sets rollout+14 days. NULL does not revoke access. */
+  transition_deadline: string | null;
   stripe_subscription_status: string | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
@@ -38,3 +43,6 @@ export type MembershipBillingRecord = {
   created_at: string;
   updated_at: string;
 };
+
+/** Intended founding window length after production rollout (days). */
+export const FOUNDING_TRANSITION_DAYS = 14;
