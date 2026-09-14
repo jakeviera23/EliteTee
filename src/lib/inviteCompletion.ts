@@ -1,5 +1,9 @@
 import { fetchMemberPortalAccess } from "./memberProfiles";
 import {
+  isInvitePaymentRequiredError,
+  isInvitePaymentRequiredResult,
+} from "./membershipInviteActivation";
+import {
   tryCompleteAuthenticatedInviteRedemption,
   type InviteRedemptionResult,
 } from "./membershipInviteRedemption";
@@ -16,6 +20,9 @@ export const INVITE_ACTIVATION_EMAIL_MISMATCH_MESSAGE =
 export const INVITE_ACTIVATION_INVALID_INVITE_MESSAGE =
   "This invitation is no longer valid. Contact membership@elitetee.club for help.";
 
+export const INVITE_ACTIVATION_PAYMENT_REQUIRED_MESSAGE =
+  "Your invitation is still valid. Complete membership payment to finish activating portal access.";
+
 export type InviteActivationSuccessReason =
   | typeof INVITE_ACTIVATION_SUCCESS_COMPLETED
   | typeof INVITE_ACTIVATION_SUCCESS_ALREADY_ACTIVE;
@@ -25,6 +32,7 @@ export type InviteActivationFailureReason =
   | "email_mismatch"
   | "invalid_invite"
   | "no_approved_application"
+  | "payment_required"
   | "portal_access_unavailable";
 
 export type InviteActivationResult =
@@ -61,6 +69,17 @@ function mapRedemptionFailureMessage(redemption: InviteRedemptionResult | null):
     redemption?.data && typeof redemption.data === "object"
       ? String((redemption.data as Record<string, unknown>).reason ?? "").toLowerCase()
       : "";
+
+  if (
+    isInvitePaymentRequiredError(redemption?.error) ||
+    isInvitePaymentRequiredResult(redemption?.data) ||
+    dataReason === "payment_required"
+  ) {
+    return {
+      reason: "payment_required",
+      message: INVITE_ACTIVATION_PAYMENT_REQUIRED_MESSAGE,
+    };
+  }
 
   if (raw.includes("email does not match") || dataReason.includes("email")) {
     return {

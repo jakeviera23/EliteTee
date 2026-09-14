@@ -56,4 +56,15 @@ describe("didCompleteInviteRedemption", () => {
       false,
     );
   });
+
+  it("does not treat payment_required as a completed redemption", () => {
+    expect(
+      didCompleteInviteRedemption({
+        completed: false,
+        reason: "payment_required",
+        payment_required: true,
+        portal_access_enabled: false,
+      }),
+    ).toBe(false);
+  });
 });
