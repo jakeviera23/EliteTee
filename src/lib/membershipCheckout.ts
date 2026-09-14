@@ -3,6 +3,10 @@
  * Client may supply only { interval: "month" | "year" }.
  * Server selects Stripe Price IDs from membership_billing.pricing_tier + env map.
  * Never trust client price IDs, tiers, or amounts.
+ *
+ * Sandbox QA (Stage 7): re-test Checkout idempotency — a member who cancels
+ * Checkout must still be able to start another legitimate session without getting
+ * stuck behind an old Stripe Idempotency-Key / open session.
  */
 
 import type {

@@ -752,6 +752,65 @@
   text-decoration: none;
 }
 
+.invite-card--plan {
+  width: min(100%, 36rem);
+}
+
+.invite-plan {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.invite-plan-founding-note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--inside-gold-soft, #d8c99a);
+}
+
+.invite-plan-options {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.invite-plan-option {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1rem 1.05rem;
+  border: 1px solid var(--inside-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.invite-plan-option-copy {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.invite-plan-price {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 300;
+  color: var(--inside-heading, #f5f1e8);
+}
+
+.invite-plan-savings {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--inside-muted, #b8b0a2);
+}
+
+.invite-plan-disclaimer {
+  margin-top: 0.5rem;
+}
+
+.invite-plan .invite-submit {
+  margin-top: 0;
+}
+
 /* Legacy button aliases used by invite flow */
 .inside-btn {
   display: inline-flex;
@@ -778,6 +837,18 @@
 .inside-btn--gold:hover {
   background: var(--inside-gold-hover);
   border-color: var(--inside-gold-hover);
+}
+
+.inside-btn--outline {
+  width: 100%;
+  color: var(--inside-gold);
+  background: transparent;
+  border: 1px solid var(--inside-border-gold);
+}
+
+.inside-btn--outline:hover {
+  color: var(--inside-text);
+  border-color: var(--inside-gold);
 }
 
 .inside-access-link {
