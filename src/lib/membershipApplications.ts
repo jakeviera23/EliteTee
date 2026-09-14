@@ -8,6 +8,7 @@ import { buildInvitationEmailDraft } from "./invitationEmail";
 import { buildInviteLink, generateInviteToken } from "./membershipInvites";
 import { readStoredReferralCode, clearStoredReferralCode } from "./memberReferrals";
 import { createMemberProfileFromApproval } from "./memberProfiles";
+import { ensureStandardBillingOnApproval } from "./membershipAdminBilling";
 import { supabase } from "./supabase";
 
 function normalizeApplication(row: Record<string, unknown>): MembershipApplicationRecord {
@@ -45,6 +46,13 @@ function normalizeApplication(row: Record<string, unknown>): MembershipApplicati
       : null,
     referral_code_used: row.referral_code_used ? String(row.referral_code_used) : null,
     referral_captured_at: row.referral_captured_at ? String(row.referral_captured_at) : null,
+    billing_required: row.billing_required === true || row.billing_required === false
+      ? Boolean(row.billing_required)
+      : undefined,
+    pricing_tier:
+      row.pricing_tier === "founding" || row.pricing_tier === "standard"
+        ? row.pricing_tier
+        : null,
     created_at: String(row.created_at ?? ""),
     updated_at: String(row.updated_at ?? ""),
   };
@@ -345,6 +353,8 @@ export async function approveMembershipApplication(applicationId: string) {
       invitation_link: invitationLink,
       invite_token: inviteToken,
       invite_token_created_at: inviteTokenCreatedAt,
+      pricing_tier: "standard",
+      billing_required: true,
       updated_at: new Date().toISOString(),
     })
     .eq("id", applicationId)
@@ -353,6 +363,24 @@ export async function approveMembershipApplication(applicationId: string) {
 
   if (updateError) {
     return { data: null, error: updateError };
+  }
+
+  if (profile?.id) {
+    const billingInit = await ensureStandardBillingOnApproval({
+      applicationId,
+      memberProfileId: profile.id,
+    });
+    if (billingInit.error && import.meta.env.DEV) {
+      console.error("[approveMembershipApplication] billing init failed", billingInit.error);
+    }
+    if (billingInit.error) {
+      return {
+        data: null,
+        error: new Error(
+          `Application approved but billing setup failed: ${billingInit.error.message}`,
+        ),
+      };
+    }
   }
 
   return {

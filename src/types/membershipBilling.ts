@@ -39,6 +39,11 @@ export type MembershipBillingRecord = {
   comped_by_email: string | null;
   comped_reason: string | null;
   comped_expires_at: string | null;
+  /** When admin set billing_source=comped (Stage 6+). */
+  comped_at?: string | null;
+  grandfathered_by_email?: string | null;
+  grandfathered_reason?: string | null;
+  grandfathered_at?: string | null;
   last_stripe_event_id: string | null;
   created_at: string;
   updated_at: string;
