@@ -74,6 +74,7 @@ const FEED_COMPOSER_ID = "feed-composer";
 type PortalTab = PortalPrimaryTab;
 
 type PendingConversation = {
+  draft?: string;
   otherUserId: string;
   otherUserName: string;
 };
@@ -466,8 +467,8 @@ function MemberPortalContent() {
     });
   }
 
-  function handleMessageMember(userId: string, memberName: string) {
-    setPendingConversation({ otherUserId: userId, otherUserName: memberName });
+  function handleMessageMember(userId: string, memberName: string, draft = "") {
+    setPendingConversation({ otherUserId: userId, otherUserName: memberName, draft });
     transitionTo("messages");
   }
 
@@ -730,6 +731,7 @@ function MemberPortalContent() {
         <div className="portal-shell">
           <div hidden={resolvedView !== "feed"}>
             <PortalFeed
+              onMessageAuthor={handleMessageMember}
               showComposer
               composerId={FEED_COMPOSER_ID}
               isActive={resolvedView === "feed"}

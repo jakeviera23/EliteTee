@@ -1,3 +1,4 @@
+import { feedReply, distinctHeadline } from "../../lib/feedReply";
 import { useEffect, useMemo, useState } from "react";
 import type { FeedPost, FeedPostComment } from "../../data/portalSocial";
 import type { FeedPostLiker } from "../../lib/feedPostEngagement";
@@ -50,6 +51,7 @@ type FeedCardProps = {
   currentUserId?: string | null;
   viewerIsAdmin?: boolean;
   onToast?: (message: string) => void;
+  onMessageAuthor?: (userId: string, name: string, draft: string) => void;
   onViewAuthor?: (userId: string, memberName: string) => void;
   onPostUpdated?: (post: FeedPost) => void;
   onPostDeleted?: (postId: string) => void;
@@ -213,6 +215,7 @@ export function FeedCard({
   currentUserId = null,
   viewerIsAdmin = false,
   onToast,
+  onMessageAuthor,
   onViewAuthor,
   onPostUpdated,
   onPostDeleted,
@@ -395,7 +398,7 @@ export function FeedCard({
   }
 
   async function handleShare() {
-    const shareText = post.courseName
+    const shareText = isCourseRound && post.courseName
       ? `${post.author.name} played ${post.courseName} on EliteTee`
       : `${post.author.name} shared an update on EliteTee`;
 
@@ -406,7 +409,7 @@ export function FeedCard({
       }
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(shareText);
-        onToast?.("Link copied to clipboard");
+        onToast?.("Text copied to clipboard");
         return;
       }
     } catch {
@@ -468,8 +471,10 @@ export function FeedCard({
   const showCourseBlock =
     isCourseRound &&
     (roundLabel || post.courseName || Boolean(experienceMetaLine));
+  const reply = engagementEnabled && onMessageAuthor ? feedReply(post, currentUserId) : null;
+  const headline = distinctHeadline(post.courseName, roundLabel);
   const showSocialHeadline =
-    !isCourseRound && !isFounder && (roundLabel || post.courseName);
+    !isCourseRound && !isFounder && (roundLabel || headline);
   const meaningfulCourseLocation = isMeaningfulFeedLocation(post.courseLocation)
     ? post.courseLocation.trim()
     : "";
@@ -555,7 +560,7 @@ export function FeedCard({
       {showSocialHeadline ? (
         <div className="feed-card-social-head">
           {roundLabel ? <span className={badgeToneClass(badgeTone)}>{roundLabel}</span> : null}
-          {post.courseName ? <p className="feed-card-social-title">{post.courseName}</p> : null}
+          {headline ? <p className="feed-card-social-title">{headline}</p> : null}
           {meaningfulCourseLocation ? (
             <p className="feed-card-social-location">{meaningfulCourseLocation}</p>
           ) : null}
@@ -581,6 +586,16 @@ export function FeedCard({
             ))}
           </ul>
         ) : null}
+
+        {reply && onMessageAuthor && (
+          <button type="button"
+            className={reply.draft ? "et-club-reply et-club-reply--game" : "et-club-reply"}
+            aria-label={reply.label + " privately with " + post.author.name}
+            onClick={() => onMessageAuthor(reply.userId, post.author.name, reply.draft)}
+          >
+            {reply.label} <span aria-hidden="true">→</span>
+          </button>
+        )}
 
         <div className="feed-card-actions" role="group" aria-label="Post actions">
           <div className="feed-card-like-group">

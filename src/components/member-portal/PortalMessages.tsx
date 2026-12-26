@@ -36,6 +36,7 @@ import "../../member-portal-messages.css";
 type PortalMessagesProps = {
   unreadCount?: number;
   initialConversation?: {
+    draft?: string;
     otherUserId: string;
     otherUserName: string;
   } | null;
@@ -258,7 +259,7 @@ export function PortalMessages({
   useEffect(() => {
     if (!initialConversation) return;
     setSendError(null);
-    setComposeText("");
+    setComposeText(initialConversation.draft ?? "");
     shouldStickToBottomRef.current = true;
     setActiveConversation({
       otherUserId: initialConversation.otherUserId,

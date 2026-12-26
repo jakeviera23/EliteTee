@@ -38,6 +38,7 @@ type PortalFeedProps = {
   isActive?: boolean;
   focusPostId?: string | null;
   onFocusPostConsumed?: () => void;
+  onMessageAuthor?: (userId: string, name: string, draft: string) => void;
   onViewMemberProfile?: ViewMemberProfileHandler;
   onFirstSessionAction?: (actionId: FirstSessionActionId) => void;
 };
@@ -48,6 +49,7 @@ export function PortalFeed({
   isActive = true,
   focusPostId = null,
   onFocusPostConsumed,
+  onMessageAuthor,
   onViewMemberProfile,
   onFirstSessionAction,
 }: PortalFeedProps) {
@@ -248,15 +250,12 @@ export function PortalFeed({
           ))}
         </div>
         {selectedView === "all" && (
-        <div className="et-feed-list et-feed-list--founder">
-          <FeedCard
-            post={founderWelcome}
-            index={0}
-            variant="founder"
-            onToast={showToast}
-          />
-        </div>
-
+          <details className="et-founder-note">
+            <summary>Welcome to EliteTee · A note from Jake</summary>
+            <div className="et-feed-list et-feed-list--founder">
+              <FeedCard post={founderWelcome} index={0} variant="founder" onToast={showToast} />
+            </div>
+          </details>
         )}
 
         {isLoadingPosts ? (
@@ -295,6 +294,7 @@ export function PortalFeed({
                 viewerIsAdmin={viewerIsAdmin}
                 onToast={showToast}
                 onViewAuthor={onViewMemberProfile}
+                onMessageAuthor={onMessageAuthor}
                 onPostUpdated={handlePostUpdated}
                 onPostDeleted={handlePostDeleted}
                 onAuthorBlocked={(userId) => {
