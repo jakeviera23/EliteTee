@@ -37,8 +37,6 @@ type PortalDiscoverProps = {
   onNavigate?: (tab: "profile" | "messages" | "introductions") => void;
   onViewMemberProfile?: ViewMemberProfileHandler;
   onMessageMember?: (userId: string, memberName: string) => void;
-  onRequestIntroduction?: (member: MemberProfileRecord) => void;
-  onRespondToIntroduction?: (requestId: string) => void;
   relationshipContext?: MemberRelationshipContext | null;
   onRelationshipContextChange?: (context: MemberRelationshipContext | null) => void;
   expandInvite?: boolean;
@@ -50,8 +48,6 @@ export function PortalDiscover({
   onNavigate: _onNavigate,
   onViewMemberProfile,
   onMessageMember,
-  onRequestIntroduction,
-  onRespondToIntroduction,
   relationshipContext = null,
   onRelationshipContextChange,
   expandInvite = false,
@@ -214,8 +210,6 @@ export function PortalDiscover({
                 viewer={viewer}
                 relationshipContext={relationshipContext}
                 onViewProfile={handleViewProfile}
-                onRequestIntroduction={onRequestIntroduction}
-                onRespondToIntroduction={onRespondToIntroduction}
                 onMessageMember={onMessageMember ? handleMessageMember : undefined}
                 onViewAllMembers={handleViewAllMembers}
               />
@@ -256,8 +250,6 @@ export function PortalDiscover({
                       viewer={viewer}
                       relationshipContext={relationshipContext}
                       onViewProfile={handleViewProfile}
-                      onRequestIntroduction={onRequestIntroduction}
-                      onRespondToIntroduction={onRespondToIntroduction}
                       onMessageMember={onMessageMember ? handleMessageMember : undefined}
                     />
                   </li>

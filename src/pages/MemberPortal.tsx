@@ -1,3 +1,4 @@
+import "../portal-inbox.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { GolferProfilePage } from "../components/member-portal/GolferProfilePage";
@@ -6,20 +7,17 @@ import { PortalCompose } from "../components/member-portal/PortalCompose";
 import { PortalCourses } from "../components/member-portal/PortalCourses";
 import { PortalDiscover } from "../components/member-portal/PortalDiscover";
 import { PortalFeed } from "../components/member-portal/PortalFeed";
-import { PortalIntroductionRequests } from "../components/member-portal/PortalIntroductionRequests";
 import { PortalMessages } from "../components/member-portal/PortalMessages";
 import { PortalNotificationsPanel } from "../components/member-portal/PortalNotificationsPanel";
-import { IntroductionRequestModal } from "../components/member-portal/IntroductionRequestModal";
-import { PortalToastProvider, usePortalToast } from "../components/member-portal/PortalToastProvider";
+import { PortalToastProvider } from "../components/member-portal/PortalToastProvider";
 import { privacyCopy } from "../data/memberPortalDirectory";
-import { introductionsCopy } from "../data/portalSocial";
 import { isAdminEmail } from "../lib/admin";
 import { getCurrentAuthUserId } from "../lib/authUserLinking";
 import {
   isProfileClearlyIncomplete,
   type FirstSessionActionId,
 } from "../lib/firstSessionActivation";
-import type { IntroductionTab } from "../lib/introductionBoard";
+import { filterOwnIntroductionRequests, getIntroductionCounterpart } from "../lib/introductionBoard";
 import { fetchOwnMemberProfile } from "../lib/memberProfiles";
 import { fetchUnreadMessageCount } from "../lib/privateMessages";
 import {
@@ -51,7 +49,6 @@ import {
 import { supabase } from "../lib/supabase";
 import type { IntroductionRequestRecord } from "../types/introductionRequest";
 import type { ProfileReturnContext } from "../types/memberProfileNavigation";
-import type { MemberProfileRecord } from "../types/memberProfileRecord";
 import {
   fetchMemberRelationshipContext,
   type MemberRelationshipContext,
@@ -65,7 +62,6 @@ import "../member-portal-courses.css";
 import "../member-portal-discover.css";
 import "../member-portal-profile.css";
 import "../member-portal-messages.css";
-import "../member-portal-introductions.css";
 import "../member-portal-notifications.css";
 import "../member-portal-mobile.css";
 import "../member-portal-buttons.css";
@@ -94,8 +90,8 @@ function bottomNavIcon(tab: PortalTab) {
       return "✦";
     case "courses":
       return "⛳";
-    case "introductions":
-      return "↔";
+    case "messages":
+      return <PortalTopBarEnvelopeIcon />;
     case "profile":
       return "◉";
     default:
@@ -152,7 +148,6 @@ function PortalTopBarEnvelopeIcon() {
 function MemberPortalContent() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { showToast } = usePortalToast();
   const isCoursesRoute = location.pathname === "/courses";
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -182,23 +177,31 @@ function MemberPortalContent() {
     window.matchMedia(MOBILE_LAYOUT_QUERY).matches,
   );
   const [pendingConversation, setPendingConversation] = useState<PendingConversation | null>(null);
-  const [pendingIntroductionTab, setPendingIntroductionTab] = useState<IntroductionTab | null>(
-    null,
-  );
   const [pendingIntroductionRequestId, setPendingIntroductionRequestId] = useState<string | null>(
     null,
   );
   const [relationshipContext, setRelationshipContext] = useState<MemberRelationshipContext | null>(
     null,
   );
-  const [introRequestMember, setIntroRequestMember] = useState<MemberProfileRecord | null>(null);
   const [pendingAskQuestion, setPendingAskQuestion] = useState<string | null>(null);
   const [pendingFeedPostId, setPendingFeedPostId] = useState<string | null>(null);
   const [pendingProfileEdit, setPendingProfileEdit] = useState(false);
   const [pendingOpenShareExperience, setPendingOpenShareExperience] = useState(false);
   const [pendingExpandInvite, setPendingExpandInvite] = useState(false);
   const scrollAfterTransition = useRef<PortalTab | null>(null);
-  const resolvedView: PortalTab = isCoursesRoute ? "courses" : activeView;
+  const resolvedView: PortalTab = isCoursesRoute ? "courses" :
+    activeView === "introductions" ? "messages" : activeView;
+  const previousNotes = filterOwnIntroductionRequests(introductionRequests, currentUserId);
+
+  useEffect(() => {
+    if (resolvedView !== "messages" || !pendingIntroductionRequestId) return;
+    const note = document.getElementById("previous-note-" + pendingIntroductionRequestId);
+    if (!note) return;
+    const archive = note.closest("details");
+    if (archive) archive.open = true;
+    note.focus();
+    setPendingIntroductionRequestId(null);
+  }, [resolvedView, pendingIntroductionRequestId, introductionRequests, currentUserId]);
 
   const notificationBadgeCount = useMemo(
     () =>
@@ -435,8 +438,6 @@ function MemberPortalContent() {
         };
       case "messages":
         return { type: "portal", tab: "messages", label: "Back to Messages" };
-      case "introductions":
-        return { type: "portal", tab: "introductions", label: "Back to Introductions" };
       case "profile":
         return { type: "portal", tab: "profile", label: "Back to Profile" };
       default:
@@ -468,23 +469,6 @@ function MemberPortalContent() {
   function handleMessageMember(userId: string, memberName: string) {
     setPendingConversation({ otherUserId: userId, otherUserName: memberName });
     transitionTo("messages");
-  }
-
-  function handleRequestIntroduction(member: MemberProfileRecord) {
-    setIntroRequestMember(member);
-  }
-
-  function handleRespondToIntroduction(requestId: string) {
-    setPendingIntroductionTab("incoming");
-    setPendingIntroductionRequestId(requestId);
-    transitionTo("introductions");
-  }
-
-  function handleIntroductionSubmitted() {
-    showToast(introductionsCopy.submitSuccess);
-    setIntroRequestMember(null);
-    void refreshRelationshipContext();
-    void refreshNotificationCounts();
   }
 
   function transitionTo(view: PortalTab, options?: { scrollToComposer?: boolean }) {
@@ -560,7 +544,12 @@ function MemberPortalContent() {
       return;
     }
 
-    if (actionId === "discover" || actionId === "request-introduction") {
+    if (actionId === "messages") {
+      transitionTo("messages");
+      return;
+    }
+
+    if (actionId === "discover") {
       setPendingExpandInvite(false);
       transitionTo("discover");
       return;
@@ -577,10 +566,6 @@ function MemberPortalContent() {
       transitionTo("courses");
     }
   }
-
-  const handleIntroductionRequestsChange = useCallback((requests: IntroductionRequestRecord[]) => {
-    setIntroductionRequests(requests);
-  }, []);
 
   function toggleNotificationsPanel() {
     setNotificationsOpen((isOpen) => {
@@ -623,9 +608,8 @@ function MemberPortalContent() {
     }
 
     if (destination?.view === "introductions") {
-      setPendingIntroductionTab(destination.introductionTarget.tab);
       setPendingIntroductionRequestId(destination.introductionTarget.requestId);
-      transitionTo("introductions");
+      transitionTo("messages");
       return;
     }
 
@@ -699,24 +683,6 @@ function MemberPortalContent() {
                   onSelect={handleNotificationSelect}
                 />
               </div>
-              <button
-                type="button"
-                className="portal-icon-btn portal-icon-btn--messages"
-                aria-label={
-                  unreadMessageCount > 0
-                    ? `${unreadMessageCount} unread messages`
-                    : "Open messages"
-                }
-                onClick={() => transitionTo("messages")}
-              >
-                <span className="portal-icon-btn-glyph" aria-hidden="true">
-                  <PortalTopBarEnvelopeIcon />
-                </span>
-                <span className="portal-icon-btn-label">Messages</span>
-                {unreadMessageCount > 0 ? (
-                  <span className="portal-icon-badge">{formatNotificationCount(unreadMessageCount)}</span>
-                ) : null}
-              </button>
               {viewerIsAdmin ? (
                 <Link
                   to="/admin-members?tab=moderation"
@@ -749,7 +715,11 @@ function MemberPortalContent() {
                 onClick={() => transitionTo(tab.id)}
                 aria-current={resolvedView === tab.id ? "page" : undefined}
               >
-                <span className="portal-tab-label">{tab.label}</span>
+                <span className="portal-tab-label">{tab.label}{tab.id === "messages" && unreadMessageCount > 0 && (
+                  <span className="et-unread-count" aria-label={unreadMessageCount + " unread messages"}>
+                    {formatNotificationCount(unreadMessageCount)}
+                  </span>
+                )}</span>
               </button>
             ))}
           </div>
@@ -775,8 +745,6 @@ function MemberPortalContent() {
               onNavigate={(tab) => transitionTo(tab)}
               onViewMemberProfile={handleViewMemberProfile}
               onMessageMember={handleMessageMember}
-              onRequestIntroduction={handleRequestIntroduction}
-              onRespondToIntroduction={handleRespondToIntroduction}
               relationshipContext={relationshipContext}
               onRelationshipContextChange={setRelationshipContext}
               expandInvite={pendingExpandInvite}
@@ -800,19 +768,21 @@ function MemberPortalContent() {
               onOpenShareExperienceConsumed={() => setPendingOpenShareExperience(false)}
             />
           ) : null}
-          {resolvedView === "introductions" ? (
-            <PortalIntroductionRequests
-              isActive={resolvedView === "introductions"}
-              initialTab={pendingIntroductionTab}
-              onInitialTabConsumed={() => setPendingIntroductionTab(null)}
-              focusRequestId={pendingIntroductionRequestId}
-              onFocusRequestConsumed={() => setPendingIntroductionRequestId(null)}
-              onMessageMember={handleMessageMember}
-              onViewMemberProfile={handleViewMemberProfile}
-              onRequestsChange={handleIntroductionRequestsChange}
-              onDiscoverMembers={() => transitionTo("discover")}
-            />
-          ) : null}
+          {resolvedView === "messages" && currentUserId && previousNotes.length > 0 && (
+            <details className="et-message-archive">
+              <summary>Earlier requests ({previousNotes.length})</summary>
+              {previousNotes.map((note) => {
+                const other = getIntroductionCounterpart(note, currentUserId);
+                return (
+                  <article key={note.id} tabIndex={-1} id={"previous-note-" + note.id}>
+                    <strong>{other.isIncoming ? "From" : "To"} {other.name}</strong>
+                    <small> · {new Date(note.created_at).toLocaleDateString()}</small>
+                    <p>{note.message}</p>
+                  </article>
+                );
+              })}
+            </details>
+          )}
           {resolvedView === "messages" ? (
             <PortalMessages
               unreadCount={unreadMessageCount}
@@ -829,19 +799,15 @@ function MemberPortalContent() {
               relationshipContext={relationshipContext}
               onViewMemberProfile={handleViewMemberProfile}
               onOpenFeedPost={handleOpenFeedPost}
-              onRequestIntroduction={handleRequestIntroduction}
-              onRespondToIntroduction={handleRespondToIntroduction}
               onMessageMember={handleMessageMember}
               startInEditMode={pendingProfileEdit}
               onStartInEditModeConsumed={() => setPendingProfileEdit(false)}
             />
           ) : null}
 
-          {resolvedView !== "introductions" ? (
             <section className="portal-privacy">
               <p>{privacyCopy}</p>
             </section>
-          ) : null}
         </div>
       </main>
 
@@ -859,18 +825,15 @@ function MemberPortalContent() {
             <span className="portal-bottom-nav-icon" aria-hidden="true">
               {bottomNavIcon(tab.id)}
             </span>
-            <span>{tab.label}</span>
+            <span>{tab.label}{tab.id === "messages" && unreadMessageCount > 0 && (
+                  <span className="et-unread-count" aria-label={unreadMessageCount + " unread messages"}>
+                    {formatNotificationCount(unreadMessageCount)}
+                  </span>
+                )}</span>
           </button>
         ))}
       </nav>
 
-      {introRequestMember ? (
-        <IntroductionRequestModal
-          member={introRequestMember}
-          onClose={() => setIntroRequestMember(null)}
-          onSubmitted={handleIntroductionSubmitted}
-        />
-      ) : null}
     </div>
   );
 }

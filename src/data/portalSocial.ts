@@ -56,7 +56,7 @@ export const earlyStageCopy = {
   tripsEmpty: "No trips planned yet.",
   roundsEmpty: "No rounds shared yet.",
   notificationsEmpty: "Alerts appear when there is member activity to review.",
-  composerCollapsedPlaceholder: "Share a round, request an introduction, or post an update…",
+  composerCollapsedPlaceholder: "Share a round, plan a trip, or post an update…",
 } as const;
 
 /** Share an Experience — canonical round creation copy */
@@ -251,13 +251,12 @@ export const composerPostTypePlaceholders: Record<ComposerPostType, string> = {
 /** Primary composer types shown at equal weight. */
 export const composerPostTypePrimaryOrder: ComposerPostType[] = [
   "round-review",
-  "introduction",
+  "looking-for-game",
   "general",
 ];
 
 /** Secondary types tucked under More. */
 export const composerPostTypeMoreOrder: ComposerPostType[] = [
-  "looking-for-game",
   "traveling",
   "business-golf",
 ];

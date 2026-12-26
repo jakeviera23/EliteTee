@@ -13,20 +13,20 @@ export const PORTAL_DESKTOP_PRIMARY_TABS: { id: PortalPrimaryTab; label: string 
   { id: "discover", label: "Discover" },
   { id: "ask", label: "Ask · Beta" },
   { id: "courses", label: "Courses" },
-  { id: "introductions", label: "Introductions" },
+  { id: "messages", label: "Messages" },
   { id: "profile", label: "Profile" },
 ];
 
 export const PORTAL_MOBILE_BOTTOM_TABS: { id: PortalPrimaryTab; label: string }[] = [
   { id: "feed", label: "Feed" },
   { id: "discover", label: "Discover" },
-  { id: "introductions", label: "Intros" },
+  { id: "messages", label: "Messages" },
   { id: "ask", label: "Ask · Beta" },
   { id: "courses", label: "Courses" },
   { id: "profile", label: "Profile" },
 ];
 
-export const PORTAL_HEADER_ACTIONS = ["notifications", "messages", "signOut"] as const;
+export const PORTAL_HEADER_ACTIONS = ["notifications", "signOut"] as const;
 
 export type PortalHeaderAction = (typeof PORTAL_HEADER_ACTIONS)[number];
 

@@ -12,14 +12,14 @@ describe("portal navigation", () => {
     expect(portalPrimaryTabIds(PORTAL_MOBILE_BOTTOM_TABS)).toEqual([
       "feed",
       "discover",
-      "introductions",
+      "messages",
       "ask",
       "courses",
       "profile",
     ]);
     expect(PORTAL_MOBILE_BOTTOM_TABS[2]).toEqual({
-      id: "introductions",
-      label: "Intros",
+      id: "messages",
+      label: "Messages",
     });
   });
 
@@ -34,17 +34,17 @@ describe("portal navigation", () => {
     });
   });
 
-  it("removes messages from desktop primary and mobile bottom navigation", () => {
-    expect(portalPrimaryTabIds(PORTAL_DESKTOP_PRIMARY_TABS)).not.toContain("messages");
-    expect(portalPrimaryTabIds(PORTAL_MOBILE_BOTTOM_TABS)).not.toContain("messages");
+  it("excludes formal requests from desktop primary and mobile bottom navigation", () => {
+    expect(portalPrimaryTabIds(PORTAL_DESKTOP_PRIMARY_TABS)).not.toContain("introductions");
+    expect(portalPrimaryTabIds(PORTAL_MOBILE_BOTTOM_TABS)).not.toContain("introductions");
   });
 
-  it("keeps messages in header actions alongside notifications", () => {
-    expect(PORTAL_HEADER_ACTIONS).toEqual(["notifications", "messages", "signOut"]);
+  it("avoids duplicate header messaging controls", () => {
+    expect(PORTAL_HEADER_ACTIONS).toEqual(["notifications", "signOut"]);
   });
 
-  it("includes introductions on desktop and mobile navigation", () => {
-    expect(portalPrimaryTabIds(PORTAL_DESKTOP_PRIMARY_TABS)).toContain("introductions");
-    expect(portalPrimaryTabIds(PORTAL_MOBILE_BOTTOM_TABS)).toContain("introductions");
+  it("includes messages on desktop and mobile navigation", () => {
+    expect(portalPrimaryTabIds(PORTAL_DESKTOP_PRIMARY_TABS)).toContain("messages");
+    expect(portalPrimaryTabIds(PORTAL_MOBILE_BOTTOM_TABS)).toContain("messages");
   });
 });
