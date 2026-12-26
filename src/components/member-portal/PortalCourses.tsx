@@ -1,55 +1,31 @@
-import { CourseAtlas } from "./CourseAtlas";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { photos } from "../../assets/photos";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { experienceCopy } from "../../data/portalSocial";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import {
-  buildFeaturedSections,
-  countActiveFilters,
-  dedupeCoursesForDirectory,
-  DEFAULT_COURSE_FILTERS,
-  extractFilterOptions,
-  filterCourses,
-  sortCourses,
-  sortCoursesByLocationActivity,
-  type CourseDirectoryFilters,
-  type CourseGeoCountRow,
-  type CourseSortOption,
+  COURSE_SORT_LABELS, DEFAULT_COURSE_FILTERS, countActiveFilters,
+  dedupeCoursesForDirectory, extractFilterOptions, filterCourses, sortCourses,
+  type CourseDirectoryFilters, type CourseGeoCountRow, type CourseSortOption,
 } from "../../lib/courseDirectory";
-import {
-  buildCoursesLocationPath,
-  buildLocationBrowseCountries,
-  buildLocationBrowseRegions,
-  courseMatchesSelectedLocation,
-  filterCoursesForSelectedLocation,
-  getLocationBrowseStep,
-  getLocationRegionCourseCount,
-  getLocationSearchQuery,
-  parseCoursesLocationSearchParams,
-  shouldShowLocationEmptyState,
-  type CoursesLocationState,
-  type LocationBrowseStep,
-} from "../../lib/courseDirectoryLocation";
-import {
-  fetchGolfCourseDirectoryGeoCounts,
-  fetchPopularGolfCourses,
-  searchGolfCourses,
-  SEARCH_PAGE_SIZE,
-} from "../../lib/golfCourses";
-import { appendUniqueCourses, restoreScrollAfterPaging } from "../../lib/courseResultsAppend";
-import {
-  ensureBucketListHydrated,
-  getBucketListCourseIds,
-} from "../../lib/portalCourseState";
+import { buildLocationBrowseCountries } from "../../lib/courseDirectoryLocation";
+import { fetchGolfCourseDirectoryGeoCounts, searchGolfCourses } from "../../lib/golfCourses";
+import { ensureBucketListHydrated, getBucketListCourseIds, isBucketListHydrated } from "../../lib/portalCourseState";
 import type { GolfCourseSearchResult } from "../../types/golfCourse";
 import { AddCoursePlayedModal } from "./AddCoursePlayedModal";
+import { CourseAtlas } from "./CourseAtlas";
 import { CourseDirectoryCard } from "./CourseDirectoryCard";
-import { CourseFeaturedSections } from "./CourseFeaturedSections";
-import { CourseFilterDrawer } from "./CourseFilterDrawer";
 import { CourseFiltersBar } from "./CourseFiltersBar";
-import { CourseLocationBrowse } from "./CourseLocationBrowse";
+import "./library.css";
 
-const FEATURED_COURSE_LIMIT = 6;
+const views = [
+  ["all", "All courses"], ["reviews", "Member reviews"],
+  ["map", "World map"], ["saved", "Bucket list"],
+] as const;
+const batch = 50;
+const pageSize = 12;
+type Page = { key: string; rows: GolfCourseSearchResult[]; offset: number; more: boolean };
+const emptyPage: Page = {key: "", rows: [], offset: 0, more: true};
 
 type PortalCoursesProps = {
   openShareExperience?: boolean;
@@ -61,543 +37,179 @@ export function PortalCourses({
   onOpenShareExperienceConsumed,
 }: PortalCoursesProps) {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const loadMoreButtonRef = useRef<HTMLButtonElement | null>(null);
-  const locationState = useMemo(
-    () => parseCoursesLocationSearchParams(searchParams),
-    [searchParams],
-  );
-  const locationStep = getLocationBrowseStep(locationState);
-
-  const [query, setQuery] = useState("");
-  const debouncedQuery = useDebouncedValue(query, 300);
-  const [featuredPool, setFeaturedPool] = useState<GolfCourseSearchResult[]>([]);
-  const [locationResults, setLocationResults] = useState<GolfCourseSearchResult[]>([]);
-  const [searchResults, setSearchResults] = useState<GolfCourseSearchResult[]>([]);
-  const [offset, setOffset] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isPaging, setIsPaging] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [popularCourses, setPopularCourses] = useState<GolfCourseSearchResult[]>([]);
-  const [popularLoading, setPopularLoading] = useState(true);
-  const [geoCounts, setGeoCounts] = useState<CourseGeoCountRow[]>([]);
-  const [geoCountsLoading, setGeoCountsLoading] = useState(true);
+  const [params] = useSearchParams();
+  const view = views.find(([key]) => key === params.get("view"))?.[0] ?? "all";
+  const map = view === "map";
+  const saved = view === "saved";
+  const query = params.get("q") ?? "";
+  const search = useDebouncedValue(query, 280);
+  const sort = params.get("sort") ?? "";
+  const sortBy: CourseSortOption = Object.prototype.hasOwnProperty.call(COURSE_SORT_LABELS, sort)
+    ? sort as CourseSortOption : view === "reviews" ? "recently-reviewed" : "most-played";
+  const filters = useMemo(() => {
+    const value = {...DEFAULT_COURSE_FILTERS};
+    for (const key of Object.keys(value) as (keyof CourseDirectoryFilters)[])
+      value[key] = params.get(key) ?? "";
+    return value;
+  }, [params]);
+  const filtered = countActiveFilters(filters) > 0;
+  const limit = Math.max(1, Math.min(500, Math.floor(Number(params.get("page")) || 1))) * pageSize;
+  const [expanded, setExpanded] = useState(false);
   const [showAddCourseModal, setShowAddCourseModal] = useState(false);
-  const [directoryRefreshKey, setDirectoryRefreshKey] = useState(0);
+  const [refresh, setRefresh] = useState(0);
+  const [geo, setGeo] = useState<CourseGeoCountRow[] | null>(null);
+  const [page, setPage] = useState<Page>(emptyPage);
+  const [failed, setFailed] = useState("");
+  const [savedIds, setSavedIds] = useState(getBucketListCourseIds);
+  const [savedReady, setSavedReady] = useState(isBucketListHydrated);
+  const [savedError, setSavedError] = useState(false);
+
+  function update(values: Record<string, string>, reset = false) {
+    const next = reset ? new URLSearchParams() : new URLSearchParams(params);
+    next.delete("page");
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    navigate("/courses?" + next.toString(), {replace: !reset, preventScrollReset: true});
+  }
 
   useEffect(() => {
     if (!openShareExperience) return;
     setShowAddCourseModal(true);
     onOpenShareExperienceConsumed?.();
   }, [openShareExperience, onOpenShareExperienceConsumed]);
-  const [filters, setFilters] = useState<CourseDirectoryFilters>(DEFAULT_COURSE_FILTERS);
-  const [sortBy, setSortBy] = useState<CourseSortOption>("most-played");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [bucketListCourseIds, setBucketListCourseIds] = useState<string[]>(() =>
-    getBucketListCourseIds(),
-  );
-
-  const isSearchMode = debouncedQuery.trim().length > 0;
-  const hasClientFilters = countActiveFilters(filters) > 0;
-  const showLocationResults = !isSearchMode && !hasClientFilters && (locationStep === "courses" || locationStep === "all");
-  const showLocationBrowse = !isSearchMode && !hasClientFilters;
-
-  const updateLocationState = useCallback(
-    (next: CoursesLocationState) => {
-      const nextPath = buildCoursesLocationPath(next);
-      navigate(nextPath, { replace: false });
-    },
-    [navigate],
-  );
-
-  const loadPopular = useCallback(async () => {
-    setPopularLoading(true);
-    const { data } = await fetchPopularGolfCourses(FEATURED_COURSE_LIMIT);
-    setPopularCourses(data ?? []);
-    setPopularLoading(false);
-  }, []);
-
-  const loadGeoCounts = useCallback(async () => {
-    setGeoCountsLoading(true);
-    const { data, error } = await fetchGolfCourseDirectoryGeoCounts("");
-    if (error) {
-      console.error("[PortalCourses] geo counts failed", error.message);
-      setGeoCounts([]);
-    } else {
-      setGeoCounts(data ?? []);
-    }
-    setGeoCountsLoading(false);
-  }, []);
-
-  const loadFeaturedSnapshot = useCallback(async () => {
-    const { data } = await searchGolfCourses({
-      query: "",
-      limit: SEARCH_PAGE_SIZE,
-      offset: 0,
-    });
-    setFeaturedPool(data ?? []);
-  }, []);
-
-  const loadLocationPage = useCallback(
-    async (
-      searchQuery: string,
-      searchOffset: number,
-      location: CoursesLocationState,
-      browseStep: LocationBrowseStep,
-    ) => {
-      if (searchOffset === 0) {
-        setIsLoading(true);
-      } else {
-        setIsPaging(true);
-      }
-      setLoadError(null);
-
-      const scrollY = window.scrollY;
-      const { data, error } = await searchGolfCourses({
-        query: searchQuery,
-        limit: SEARCH_PAGE_SIZE,
-        offset: searchOffset,
-      });
-
-      if (error) {
-        console.error("[PortalCourses] directory load failed", error.message);
-        setLoadError("Course search is unavailable right now.");
-        if (searchOffset === 0) {
-          setLocationResults([]);
-          setSearchResults([]);
-        }
-        setHasMore(false);
-        setIsLoading(false);
-        setIsPaging(false);
-        return;
-      }
-
-      const rows = (data ?? []) as GolfCourseSearchResult[];
-      const searching = debouncedQuery.trim().length > 0;
-      const locationFiltered =
-        browseStep === "courses"
-          ? filterCoursesForSelectedLocation(rows, location)
-          : rows;
-
-      if (searching) {
-        if (searchOffset === 0) {
-          setSearchResults(rows);
-        } else {
-          setSearchResults((current) => appendUniqueCourses(current, rows));
-        }
-      } else if (browseStep === "courses" || browseStep === "all") {
-        if (searchOffset === 0) {
-          setLocationResults(locationFiltered);
-        } else {
-          setLocationResults((current) =>
-            appendUniqueCourses(current, locationFiltered),
-          );
-        }
-      } else if (searchOffset === 0) {
-        setLocationResults([]);
-      }
-
-      setOffset(searchOffset);
-      setHasMore(rows.length === SEARCH_PAGE_SIZE);
-      setIsLoading(false);
-      setIsPaging(false);
-
-      if (searchOffset > 0) {
-        restoreScrollAfterPaging(scrollY);
-      }
-    },
-    [debouncedQuery],
-  );
-
-  useEffect(() => {
-    void loadPopular();
-    void loadGeoCounts();
-    void loadFeaturedSnapshot();
-  }, [loadFeaturedSnapshot, loadGeoCounts, loadPopular]);
 
   useEffect(() => {
     let active = true;
-
-    void ensureBucketListHydrated().then(() => {
-      if (active) {
-        setBucketListCourseIds(getBucketListCourseIds());
-      }
-    });
-
-    function handleBucketListChanged() {
-      setBucketListCourseIds(getBucketListCourseIds());
+    function sync() {
+      if (!active) return;
+      setSavedIds(getBucketListCourseIds());
+      setSavedReady(isBucketListHydrated());
+      setSavedError(!isBucketListHydrated());
     }
-
-    window.addEventListener("elitetee:course-state-changed", handleBucketListChanged);
-
+    setSavedError(false);
+    void ensureBucketListHydrated().then(sync, sync);
+    window.addEventListener("elitetee:course-state-changed", sync);
     return () => {
       active = false;
-      window.removeEventListener("elitetee:course-state-changed", handleBucketListChanged);
+      window.removeEventListener("elitetee:course-state-changed", sync);
     };
-  }, []);
+  }, [refresh]);
 
   useEffect(() => {
-    if (isSearchMode) {
-      setOffset(0);
-      void loadLocationPage(debouncedQuery, 0, locationState, locationStep);
-      return;
-    }
+    let active = true;
+    void fetchGolfCourseDirectoryGeoCounts("").then(({data, error}) => {
+      if (active) setGeo(error ? [] : data ?? []);
+    }).catch(() => { if (active) setGeo([]); });
+    return () => { active = false; };
+  }, [refresh]);
+  const countries = useMemo(() => buildLocationBrowseCountries(geo ?? []), [geo]);
 
-    if (!showLocationResults) {
-      setLocationResults([]);
-      setHasMore(false);
-      setOffset(0);
-      setIsLoading(false);
-      return;
-    }
+  // Keep the first paint small. Complete the matching set for cross-page sorts and filters.
+  const key = JSON.stringify([refresh, search.trim()]);
+  const current = page.key === key ? page : emptyPage;
+  const allRows = filtered || expanded || sortBy !== "most-played" || view !== "all";
+  const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
+  const rows = useMemo(() => {
+    const subset = current.rows.filter(course =>
+      (!saved || savedSet.has(course.id)) &&
+      (view !== "reviews" || (course.round_count ?? 0) > 0));
+    const matches = filterCourses(saved ? subset : dedupeCoursesForDirectory(subset), filters);
+    return sortCourses(matches, sortBy);
+  }, [current.rows, filters, saved, savedSet, view, sortBy]);
+  const options = useMemo(() => extractFilterOptions(current.rows, filters), [current.rows, filters]);
+  const waiting = search !== query;
+  const needPage = !map && !waiting && failed !== key && current.more &&
+    (!saved || (savedReady && savedIds.length > 0)) && (allRows || rows.length <= limit);
+  useEffect(() => {
+    if (!needPage) return;
+    let active = true;
+    void searchGolfCourses({query: search, offset: current.offset, limit: batch})
+      .then(({data, error}) => {
+        if (!active) return;
+        if (error || !data) { setFailed(key); return; }
+        const known = new Set(current.rows.map(course => course.id));
+        const fresh = (data as GolfCourseSearchResult[]).filter(course => !known.has(course.id));
+        setPage({key, rows: [...current.rows, ...fresh], offset: current.offset + data.length,
+          more: data.length === batch && fresh.length > 0});
+      }).catch(() => { if (active) setFailed(key); });
+    return () => { active = false; };
+  }, [current, key, needPage, search]);
 
-    const locationQuery =
-      locationStep === "courses"
-        ? getLocationSearchQuery(locationState.country, locationState.region)
-        : "";
-
-    setOffset(0);
-    void loadLocationPage(locationQuery, 0, locationState, locationStep);
-  }, [
-    debouncedQuery,
-    directoryRefreshKey,
-    isSearchMode,
-    loadLocationPage,
-    locationState,
-    locationStep,
-    showLocationResults,
-  ]);
-
-  async function loadMore() {
-    const nextOffset = offset + SEARCH_PAGE_SIZE;
-    const locationQuery = isSearchMode
-      ? debouncedQuery
-      : locationStep === "courses"
-        ? getLocationSearchQuery(locationState.country, locationState.region)
-        : "";
-    await loadLocationPage(locationQuery, nextOffset, locationState, locationStep);
-  }
-
-  function openCourse(slug: string) {
-    navigate(`/courses/${slug}`);
-  }
-
-  const bucketListCourseIdSet = useMemo(() => new Set(bucketListCourseIds), [bucketListCourseIds]);
-
-  const locationBrowseCountries = useMemo(
-    () => buildLocationBrowseCountries(geoCounts),
-    [geoCounts],
-  );
-
-  const locationBrowseRegions = useMemo(
-    () =>
-      locationState.country
-        ? buildLocationBrowseRegions(geoCounts, locationState.country)
-        : [],
-    [geoCounts, locationState.country],
-  );
-
-  const regionCourseCount = useMemo(() => {
-    if (!locationState.country || !locationState.region) return 0;
-    return getLocationRegionCourseCount(
-      geoCounts,
-      locationState.country,
-      locationState.region,
-    );
-  }, [geoCounts, locationState.country, locationState.region]);
-
-  const locationCourses = useMemo(() => {
-    const deduped = dedupeCoursesForDirectory(locationResults);
-    const sorted = sortCoursesByLocationActivity(deduped);
-    return locationStep === "courses"
-      ? sorted.filter((course) => courseMatchesSelectedLocation(course, locationState))
-      : sorted;
-  }, [locationResults, locationState, locationStep]);
-
-  const workingSet = useMemo(() => {
-    if (isSearchMode) {
-      const filtered = hasClientFilters ? filterCourses(searchResults, filters) : searchResults;
-      return sortCourses(dedupeCoursesForDirectory(filtered), sortBy);
-    }
-
-    if (showLocationResults) {
-      if (locationStep === "all") {
-        return sortCoursesByLocationActivity(dedupeCoursesForDirectory(locationResults));
-      }
-      return locationCourses;
-    }
-
-    return [];
-  }, [
-    filters,
-    hasClientFilters,
-    isSearchMode,
-    locationCourses,
-    locationResults,
-    locationStep,
-    searchResults,
-    showLocationResults,
-    sortBy,
-  ]);
-
-  const filterOptions = useMemo(
-    () =>
-      extractFilterOptions(
-        isSearchMode ? searchResults : locationResults,
-        filters,
-      ),
-    [filters, isSearchMode, locationResults, searchResults],
-  );
-
-  const featuredDiscovery = useMemo(() => {
-    if (isSearchMode || hasClientFilters || locationStep !== "countries") {
-      return null;
-    }
-
-    const featured = buildFeaturedSections({
-      popular: popularCourses,
-      pool: featuredPool,
-      limit: FEATURED_COURSE_LIMIT,
-    });
-
-    return {
-      popular: featured.popular,
-      "highest-rated": featured.highestRated,
-      "recently-reviewed": featured.recentlyReviewed,
-    };
-  }, [
-    featuredPool,
-    hasClientFilters,
-    isSearchMode,
-    locationStep,
-    popularCourses,
-  ]);
-
-  const showFeatured =
-    featuredDiscovery !== null &&
-    !popularLoading &&
-    Object.values(featuredDiscovery).some((courses) => courses.length > 0);
-  const showFlatResults = (isSearchMode || hasClientFilters || showLocationResults) && workingSet.length > 0;
-  const showEmptyState =
-    !loadError &&
-    (isSearchMode || hasClientFilters
-      ? !isLoading && !isPaging && workingSet.length === 0
-      : shouldShowLocationEmptyState({
-          workingSetLength: workingSet.length,
-          isLoading,
-          isPaging,
-          showLocationResults,
-        }));
-  const showEmptyBrowse =
-    !geoCountsLoading &&
-    !isSearchMode &&
-    !hasClientFilters &&
-    locationStep === "countries" &&
-    locationBrowseCountries.length === 0;
-  const showLibraryClosing =
-    showLocationBrowse &&
-    locationStep === "countries" &&
-    !isSearchMode &&
-    !hasClientFilters &&
-    locationBrowseCountries.length > 0;
+  const busy = waiting || needPage || (saved && !savedReady && !savedError);
+  const error = failed === key || (saved && savedError);
+  const more = rows.length > limit;
+  const hasSearch = filtered || Boolean(query.trim());
+  const resetView = () => update({view,sort}, true);
 
   return (
-    <section className="et-courses" aria-labelledby="courses-heading">
-      <header className="et-courses-header">
-        <div className="et-courses-header-row">
-          <div className="et-courses-header-copy">
-            <p className="et-eyebrow et-eyebrow--line et-eyebrow--accent">Course Library</p>
-            <h2 id="courses-heading" className="et-h2">
-              Courses
-            </h2>
-            <p className="et-body et-courses-lead">
-              Explore a destination or search for a course by name.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="et-btn et-btn--primary et-courses-add-btn"
-            onClick={() => setShowAddCourseModal(true)}
-          >
-            {experienceCopy.shareTitle}
-          </button>
+    <section className="et-courses et-library" aria-labelledby="courses-heading">
+      <header className="et-lib-heading" style={{backgroundImage: `linear-gradient(100deg,#102e27 2%,#102e2799 50%,#102e2733),url("${photos.coastAerial}")`}}>
+        <div>
+          <p>EliteTee · Course library</p>
+          <h2 id="courses-heading">Courses</h2>
         </div>
+        <button type="button" onClick={() => setShowAddCourseModal(true)}>
+          + {experienceCopy.shareTitle}
+        </button>
       </header>
-
-      {showLocationBrowse && locationStep === "countries" && locationBrowseCountries.length > 0 && (
-        <CourseAtlas countries={locationBrowseCountries}
-          onBrowse={(country) => updateLocationState({country, region: "", viewAll: false})} />
-      )}
-
-      <CourseFiltersBar
-        query={query}
-        onQueryChange={setQuery}
-        filters={filters}
-        onFiltersChange={setFilters}
-        filterOptions={filterOptions}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-        onOpenMobileFilters={() => setFiltersOpen(true)}
-      />
-
-      <CourseFilterDrawer
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        filters={filters}
-        onFiltersChange={setFilters}
-        filterOptions={filterOptions}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-      />
-
-      <div className="et-courses-body">
-        {loadError ? (
-          <div className="et-alert et-alert--error" role="alert">
-            <div>
-              <p className="et-alert__title">Courses unavailable</p>
-              <p className="et-alert__body">{loadError}</p>
-            </div>
-          </div>
-        ) : null}
-
-        {isLoading && workingSet.length === 0 && (isSearchMode || showLocationResults) ? (
-          <div className="et-loading et-courses-loading" aria-live="polite" aria-busy="true">
-            <div className="et-loading__mark" aria-hidden="true" />
-            <p className="et-loading__text">Loading course library</p>
-          </div>
-        ) : null}
-
-        {showFeatured && featuredDiscovery ? (
-          <CourseFeaturedSections
-            categories={featuredDiscovery}
-            onOpen={openCourse}
-            bucketListCourseIdSet={bucketListCourseIdSet}
-          />
-        ) : null}
-
-        {showLocationBrowse && locationStep !== "countries" ? (
-          <CourseLocationBrowse
-            step={locationStep}
-            countries={locationBrowseCountries}
-            regions={locationBrowseRegions}
-            selectedCountry={locationState.country}
-            selectedRegion={locationState.region}
-            regionCourseCount={regionCourseCount}
-            onSelectCountry={(country) =>
-              updateLocationState({ country, region: "", viewAll: false })
-            }
-            onSelectRegion={(region) =>
-              updateLocationState({
-                country: locationState.country,
-                region,
-                viewAll: false,
-              })
-            }
-            onNavigateBreadcrumb={updateLocationState}
-            onClearLocation={() =>
-              updateLocationState({ country: "", region: "", viewAll: false })
-            }
-          />
-        ) : null}
-
-        {showLibraryClosing ? (
-          <section
-            className="et-courses-library-closing"
-            aria-labelledby="courses-library-closing-heading"
-          >
-            <h3 id="courses-library-closing-heading" className="et-courses-library-closing-title">
-              Explore the full course library
-            </h3>
-            <p className="et-body-sm et-courses-library-closing-copy">
-              Browse the complete EliteTee course directory or search for a course above.
-            </p>
-            <button
-              type="button"
-              className="et-btn et-btn--secondary et-courses-library-closing-cta"
-              onClick={() =>
-                updateLocationState({ country: "", region: "", viewAll: true })
-              }
-            >
-              Browse all courses
-            </button>
-          </section>
-        ) : null}
-
-        {showFlatResults ? (
-          <section aria-labelledby="course-search-results-heading">
-            <div className="et-courses-directory-head">
-              <h3 id="course-search-results-heading" className="et-h3">
-                {isSearchMode
-                  ? "Search results"
-                  : hasClientFilters
-                    ? "Filtered courses"
-                    : locationStep === "all"
-                      ? "All courses"
-                      : `${locationState.region}, ${locationState.country}`}
-              </h3>
-              <p className="et-body-sm et-courses-directory-copy">
-                {locationStep === "courses" && regionCourseCount > 0
-                  ? `${regionCourseCount} ${regionCourseCount === 1 ? "course" : "courses"} in this region`
-                  : `${workingSet.length} ${workingSet.length === 1 ? "course" : "courses"} shown`}
-              </p>
-            </div>
-            <ul className="et-courses-grid">
-              {workingSet.map((course) => (
-                <li key={course.id}>
-                  <CourseDirectoryCard
-                    course={course}
-                    onOpen={openCourse}
-                    isOnBucketList={bucketListCourseIdSet.has(course.id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {showEmptyState ? (
-          <div className="et-courses-empty">
-            <p className="et-courses-empty-title">No courses match this location yet</p>
-            <p className="et-body-sm">
-              Try another region, view all courses, or add a round manually.
-            </p>
-          </div>
-        ) : null}
-
-        {showEmptyBrowse ? (
-          <div className="et-courses-empty">
-            <p className="et-courses-empty-title">No courses are in the library yet</p>
-            <p className="et-body-sm">Member rounds will begin populating the directory soon.</p>
-          </div>
-        ) : null}
-
-        {showLocationResults && hasMore ? (
-          <button
-            type="button"
-            className="et-btn et-btn--secondary et-courses-load-more"
-            onClick={() => void loadMore()}
-            onMouseDown={(event) => event.preventDefault()}
-            onPointerDown={(event) => event.preventDefault()}
-            disabled={isPaging}
-            ref={loadMoreButtonRef}
-          >
-            {isPaging ? "Loading more courses…" : "Load more courses"}
+      <nav className="et-lib-nav" aria-label="Browse courses">
+        {views.map(([id, label]) => (
+          <button key={id} type="button" aria-current={view === id ? "page" : undefined}
+            onClick={() => { setExpanded(false); update({view: id}, true); }}>
+            {label}{id === "saved" && savedReady ? <span>{savedIds.length}</span> : null}
           </button>
-        ) : null}
-      </div>
-
-      {showAddCourseModal ? (
-        <AddCoursePlayedModal
-          onClose={() => setShowAddCourseModal(false)}
-          onSubmitted={() => {
-            setDirectoryRefreshKey((current) => current + 1);
-            void loadPopular();
-            void loadGeoCounts();
-            void loadFeaturedSnapshot();
-          }}
-        />
-      ) : null}
+        ))}
+      </nav>
+      {map ? (
+        countries.length ? <>
+          <CourseAtlas countries={countries} onBrowse={country => update({view:"all",country}, true)} />
+          <h3>Destinations</h3>
+          <div className="et-lib-places">
+            {countries.map(({country, courseCount}) => (
+              <button type="button" key={country} onClick={() => update({view:"all",country}, true)}>
+                {country}<span>{courseCount}</span>
+              </button>
+            ))}
+          </div>
+        </> : <p role="status">{geo ? "No map destinations available. Try All courses." : "Loading destinations…"}</p>
+      ) : <>
+        <CourseFiltersBar query={query} onQueryChange={q => update({q})}
+          filters={filters} onFiltersChange={next => update({...next})}
+          filterOptions={options} sortBy={sortBy} onSortChange={next => update({sort: next})}
+          expanded={expanded} onExpand={() => setExpanded(value => !value)} />
+        <div className="et-lib-status" role="status">
+          <span>{busy ? "Finding courses…" : error ? "Couldn’t load the full list." :
+            (current.more && !saved ? "Showing " + Math.min(limit,rows.length) :
+              more ? "Showing " + limit + " of " + rows.length : rows.length) +
+            (rows.length === 1 ? " course" : " courses")}</span>
+          {hasSearch && <button type="button" onClick={resetView}>Clear search &amp; filters</button>}
+          {error && <button type="button" onClick={() => setRefresh(n => n+1)}>Retry</button>}
+        </div>
+        {!waiting && rows.length > 0 ? (
+          <ul className="et-courses-grid">
+            {rows.slice(0, limit).map(course =>
+              <li key={course.id}>
+                <CourseDirectoryCard course={course} isOnBucketList={savedSet.has(course.id)}
+                  onOpen={slug => navigate("/courses/" + slug, {state:{librarySearch: params.toString()}})} />
+              </li>)}
+          </ul>
+        ) : !busy && !error && (
+          <div className="et-lib-empty">
+            <h3>{hasSearch ? "No matching courses" : saved ? "Start your bucket list" :
+              view === "reviews" ? "No member reviews yet" : "No courses available"}</h3>
+            <p>{hasSearch ? "Try a shorter name or remove a filter." : saved ?
+              "Use the bookmark on any course to keep it here for your next trip." :
+              "Share a round to help other members plan theirs."}</p>
+            <button type="button" onClick={() => update({view:"all"}, true)}>Browse all courses →</button>
+          </div>
+        )}
+        {!waiting && more && <button type="button" className="et-lib-more"
+          onClick={() => update({page:String(limit / pageSize + 1)})}>Show more courses</button>}
+      </>}
+      {showAddCourseModal && <AddCoursePlayedModal onClose={() => setShowAddCourseModal(false)}
+        onSubmitted={() => setRefresh(n => n+1)} />}
     </section>
   );
 }

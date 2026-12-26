@@ -92,7 +92,7 @@ export function CourseAtlas({ countries, onBrowse }: {
           {countries.map(item => <option key={item.country}>{item.country}</option>)}
         </select>
         <p aria-live="polite">{courseCount} {courseCount === 1 ? "course" : "courses"} in the directory</p>
-        <button type="button" className="et-atlas-browse" onClick={() => onBrowse(country)}>Explore regions →</button>
+        <button type="button" className="et-atlas-browse" onClick={() => onBrowse(country)}>View courses →</button>
         <span>Ask EliteTee</span>
         <button type="button" onClick={() => ask("Which golf courses in " + country + " have member reviews?")}>Find reviewed courses ↗</button>
         <button type="button" onClick={() => ask("Find golfers based in " + country + " who are interested in playing with other members.")}>Find local golfers ↗</button>

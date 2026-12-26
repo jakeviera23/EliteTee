@@ -85,7 +85,7 @@ export function ClubBriefing({ viewer, posts, excluded, discover, profile, read 
           <strong>{partner ? partner.name : "Find a playing partner"}</strong>
           <span>{partner ? partner.reason : "Search by club, location or interest"}</span>
         </button>
-        <button type="button" onClick={() => plan ? read(plan.id) : navigate("/courses")}>
+        <button type="button" onClick={() => plan ? read(plan.id) : navigate("/courses?view=map")}>
           <small>{plan ? (plan.composerPostType === "traveling" ? "Recent travel post" : "Recent game request") : "Course atlas"}</small>
           <strong>{plan ? plan.author.name : "Explore destinations"}</strong>
           <span>{plan ? plan.caption || "Read the post" : "Browse courses on the world map"}</span>

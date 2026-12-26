@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { experienceCopy } from "../data/portalSocial";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { CourseDetailGallery } from "../components/member-portal/course-detail/CourseDetailGallery";
 import { CourseDetailMembersPlayed } from "../components/member-portal/course-detail/CourseDetailMembersPlayed";
 import { CourseDetailReviewCards } from "../components/member-portal/course-detail/CourseDetailReviewCards";
@@ -61,6 +61,9 @@ type CourseDetailPageProps = {
 
 export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps) {
   const navigate = useNavigate();
+  const librarySearch = useLocation().state?.librarySearch;
+  const libraryPath = typeof librarySearch === "string" && librarySearch
+    ? "/courses?" + new URLSearchParams(librarySearch).toString() : "/courses";
   const { slug = "" } = useParams();
   const membersSectionRef = useRef<HTMLElement | null>(null);
   const { showToast } = usePortalToast();
@@ -250,8 +253,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                 <p>This course is not in the EliteTee library yet.</p>
               )}
               <Link
-                to="/member-portal"
-                state={{ restorePortalTab: "courses" }}
+                to={libraryPath}
                 className="portal-btn portal-btn--outline"
               >
                 Back to Courses
@@ -304,7 +306,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
               type="button"
               className="et-course-detail-back"
               onClick={() =>
-                navigate("/member-portal", { state: { restorePortalTab: "courses" } })
+                navigate(libraryPath, {replace:true})
               }
             >
               ← Back to Courses
@@ -535,7 +537,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                         <li key={related.id}>
                           <CourseDirectoryCard
                             course={related}
-                            onOpen={(relatedSlug) => navigate(`/courses/${relatedSlug}`)}
+                            onOpen={(relatedSlug) => navigate(`/courses/${relatedSlug}`, {state:{librarySearch}})}
                             isOnBucketList={bucketListCourseIds.includes(related.id)}
                           />
                         </li>
