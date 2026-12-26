@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { MemberProfileRecord } from "../types/memberProfileRecord";
 import {
+  DEFAULT_DISCOVER_FILTERS,
+  buildDiscoverGeoGroups,
+  extractDiscoverFilterOptions,
   buildFeaturedDiscoverSections,
   buildMatchReasons,
   filterDiscoverMembers,
@@ -208,5 +211,24 @@ describe("sortDiscoverMembers", () => {
     );
 
     expect(sorted.map((entry) => entry.full_name)).toEqual(["Amy", "Zed"]);
+  });
+});
+
+describe("Discover location groups", () => {
+  it("counts each golfer once and matches state aliases in filters", () => {
+    const golfers = [
+      member({ id: "a", full_name: "A", based_in: "NJ", regions: ["NJ", "New Jersey"] }),
+      member({ id: "b", full_name: "B", based_in: "Newark, NJ, US" }),
+      member({ id: "c", full_name: "C", based_in: "Chicago, IL" }),
+    ];
+    const options = extractDiscoverFilterOptions(golfers);
+    expect(options.cities).toEqual(["Chicago", "Newark"]);
+    expect(options.regions).toEqual(["Illinois", "New Jersey"]);
+    const group = buildDiscoverGeoGroups(golfers).find((g) => g.label === "Region: New Jersey");
+    expect(group?.count).toBe(2);
+    for (const region of ["NJ", "New Jersey"]) {
+      expect(filterDiscoverMembers(golfers, { ...DEFAULT_DISCOVER_FILTERS, region })
+        .map((g) => g.id)).toEqual(["a", "b"]);
+    }
   });
 });
