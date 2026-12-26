@@ -38,3 +38,32 @@
   .et-round-shortcuts button:first-child { grid-column: 1 / -1; }
   .et-round-tabs button, .et-round-shortcuts button { padding: .6rem .35rem; font-size: .83rem; }
 }
+
+.et-feed .et-feed-masthead-media { overflow: hidden; }
+.et-feed .feed-card-type-badge { align-self: flex-start; width: fit-content; max-width: 100%; }
+.et-club-start summary, .et-founder-note summary {
+  cursor: pointer;
+  color: #325344;
+  font: 500 .92rem/1.45 system-ui,sans-serif;
+  padding: .8rem .25rem;
+}
+.et-club-start[open] summary, .et-founder-note[open] summary { margin-bottom: .65rem; }
+.et-feed .et-club-reply {
+  display: inline-flex;
+  gap: .65rem;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 .95rem;
+  border-radius: 2rem;
+  color: #204637;
+  font: 600 .9rem system-ui,sans-serif;
+  background: #edf1eb;
+  border: 1px solid #d1ddd3;
+  cursor: pointer;
+}
+.et-feed .et-club-reply--game { background: #204637; color: #fff; }
+.et-feed .et-club-reply:hover { border-color: #a08043; }
+.et-feed .et-club-reply:focus-visible { outline: 3px solid #a08043; outline-offset: 3px; }
