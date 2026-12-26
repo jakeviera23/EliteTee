@@ -1,0 +1,64 @@
+/* Course guide */
+.et-theme-portal .et-guide {grid-template-columns:minmax(0,1fr);gap:1rem;overflow-wrap:anywhere}
+.et-guide .et-course-detail-back {justify-self:start;text-decoration:none;color:#264d40}
+.et-guide .et-course-detail-hero {gap:0;grid-template-columns:minmax(0,1fr);background:#fffef9}
+.et-guide .et-course-detail-hero-body {align-content:center;padding:clamp(1.2rem,3vw,2.25rem);gap:.65rem}
+.et-guide .et-course-detail-eyebrow {color:#83602e;font-weight:600;letter-spacing:.17em}
+.et-guide .et-course-detail-title {font:clamp(2rem,4vw,3.45rem)/1.04 Georgia,serif;letter-spacing:-.04em;color:#163c30}
+.et-guide .et-course-detail-hero-stats {grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;border-top:1px solid #dddcd0;padding-top:1rem}
+.et-guide .et-course-detail-hero-stat dd {color:#164032;font-size:1.02rem}
+.et-guide .et-course-detail-section-title,.et-visit h2 {margin:0;color:#173d32;font:1.55rem/1.18 Georgia,serif;letter-spacing:-.025em}
+.et-guide :is(h2,section) {scroll-margin-top:1.5rem}
+.et-guide .et-course-detail-actions,.et-guide-nav,.et-visit-links,.et-visit form {
+  display:flex;align-items:center;flex-wrap:wrap;gap:.6rem
+}
+.et-guide .et-course-detail-actions {justify-content:space-between}
+.et-guide-nav {gap:1.1rem}
+.et-guide-nav :is(button,a) {
+  display:inline-flex;align-items:center;min-height:44px;cursor:pointer;
+  background:none;border:0;padding:0;color:#23483b;font:600 .9rem/1.4 system-ui,sans-serif;text-decoration:none
+}
+.et-guide-nav :is(button,a):hover {text-decoration:underline;text-underline-offset:.25rem}
+.et-visit {
+  display:grid;align-items:center;gap:1rem;padding:clamp(1.2rem,2.7vw,2rem);
+  border-radius:1rem;background:linear-gradient(110deg,#102e27,#204d40);color:#fffaf0;
+}
+.et-visit h2 {color:inherit;font-size:1.85rem}
+.et-visit p {margin:.45rem 0 0;color:#dfede3;line-height:1.5;font-size:.95rem}
+.et-guide .et-visit :is(button,a) {
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  color:#fff8ee;background:none;border:1px solid #ffffff60;min-height:44px;border-radius:2rem;
+  font:600 .88rem/1.2 system-ui,sans-serif;padding:.65rem 1rem;cursor:pointer
+}
+.et-guide .et-visit button,.et-guide .et-visit a:hover {color:#10382d;background:#f4dfad;border-color:transparent}
+.et-guide .et-visit button:hover {background:white}
+.et-visit details {min-width:0;grid-column:1/-1;border-top:1px solid #ffffff35}
+.et-visit summary {padding:1rem 0 .35rem;cursor:pointer;color:#ffedc7;font-weight:550}
+.et-visit form {align-items:flex-end;margin-top:.85rem}
+.et-visit label {display:grid;gap:.4rem;max-width:100%;font-size:.92rem}
+.et-visit input {min-width:0;min-height:44px;background:white;border:0;border-radius:.6rem;padding:.65rem;color:#123c30;font-size:1rem}
+.et-visit [role=status]:not(:empty) {margin-top:.85rem}
+.et-visit :focus-visible {outline:3px solid #f4ca6c;outline-offset:3px}
+.et-guide .et-course-detail-main,.et-guide .et-course-detail-aside {grid-template-columns:minmax(0,1fr);min-width:0;align-content:start}
+.et-guide .et-course-detail-ask-chip {text-align:left;white-space:normal}
+.et-guide .et-course-detail-related-grid .et-lib-bookmark {
+  position:absolute;left:.7rem;top:.7rem;display:grid;place-items:center;padding:0;
+  min-width:0;width:44px;height:44px;border:0;border-radius:50%;background:#fffef9;color:#193d32
+}
+.et-guide .et-course-detail-related-grid .et-lib-bookmark[aria-pressed=true] {background:#153b31;color:#ffe4ae}
+.et-guide .et-guide-sparse {grid-template-columns:minmax(0,1fr)}
+.et-guide-sparse .et-course-detail-main:empty {display:none}
+@media(min-width:850px) {
+  .et-guide .et-course-detail-hero {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .et-guide .et-course-detail-hero-media {height:100%;min-height:21rem;max-height:none;aspect-ratio:auto}
+  .et-visit {grid-template-columns:minmax(0,1fr) auto}
+  .et-guide .et-guide-sparse .et-course-detail-aside {grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));align-items:start}
+}
+@media(max-width:600px) {
+  .et-guide .et-course-detail-actions-primary,.et-guide .et-course-detail-actions-primary .et-btn {width:100%}
+  .et-guide-nav {gap:0 1rem}
+  .et-guide .et-visit-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .et-guide .et-visit-links :is(a,button) {padding-inline:.45rem;text-align:center}
+  .et-visit-links button:nth-child(3) {grid-column:1/-1}
+  .et-visit form>* {width:100%}
+}
