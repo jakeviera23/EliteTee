@@ -1,3 +1,4 @@
+import { CourseAtlas } from "./CourseAtlas";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { experienceCopy } from "../../data/portalSocial";
@@ -411,7 +412,7 @@ export function PortalCourses({
               Courses
             </h2>
             <p className="et-body et-courses-lead">
-              Discover courses through the golfers who have actually played them.
+              Explore a destination or search for a course by name.
             </p>
           </div>
           <button
@@ -423,6 +424,11 @@ export function PortalCourses({
           </button>
         </div>
       </header>
+
+      {showLocationBrowse && locationStep === "countries" && locationBrowseCountries.length > 0 && (
+        <CourseAtlas countries={locationBrowseCountries}
+          onBrowse={(country) => updateLocationState({country, region: "", viewAll: false})} />
+      )}
 
       <CourseFiltersBar
         query={query}
@@ -470,7 +476,7 @@ export function PortalCourses({
           />
         ) : null}
 
-        {showLocationBrowse ? (
+        {showLocationBrowse && locationStep !== "countries" ? (
           <CourseLocationBrowse
             step={locationStep}
             countries={locationBrowseCountries}

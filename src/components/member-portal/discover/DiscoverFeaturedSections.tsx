@@ -1,4 +1,4 @@
-import type { DiscoverFeaturedSection } from "../../../lib/discoverDirectory";
+import { buildMatchReasons, type DiscoverFeaturedSection } from "../../../lib/discoverDirectory";
 import type { MemberRelationshipContext } from "../../../lib/memberRelationships";
 import type { MemberProfileRecord } from "../../../types/memberProfileRecord";
 import { DiscoverDirectoryCard } from "./DiscoverDirectoryCard";
@@ -54,6 +54,9 @@ export function DiscoverFeaturedSections({
               <li key={member.id}>
                 <DiscoverDirectoryCard
                   member={member}
+                  matchReasonsOverride={section.id === "suggested"
+                    ? buildMatchReasons(viewer, member).filter(reason => !reason.startsWith("Traveling to"))
+                    : undefined}
                   viewer={viewer}
                   relationshipContext={relationshipContext}
                   onViewProfile={onViewProfile}

@@ -271,6 +271,11 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
   const architectYear = formatArchitectYearLine(course.architect, course.year_opened);
   const courseDetailFacts = buildCourseDetailFacts(course);
   const classificationPills = buildCourseClassificationPills(course);
+  const mapQuery = course.latitude != null && course.longitude != null &&
+    Math.abs(course.latitude) <= 90 && Math.abs(course.longitude) <= 180 &&
+    (course.latitude !== 0 || course.longitude !== 0)
+    ? [course.latitude, course.longitude].join(",")
+    : [course.name, location].filter(Boolean).join(", ");
   const locationClassificationFacts = buildCourseLocationClassificationFacts(course);
   const courseDescription = course.description?.trim() ?? "";
   const memberRating =
@@ -328,6 +333,10 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                 {location ? (
                   <p className="et-course-detail-location">{location}</p>
                 ) : null}
+                <a className="et-btn et-btn--secondary" target="_blank" rel="noopener noreferrer"
+                  href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(mapQuery)}>
+                  Open in Google Maps ↗
+                </a>
                 {architectYear ? (
                   <p className="et-course-detail-architect-year">{architectYear}</p>
                 ) : null}

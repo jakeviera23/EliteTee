@@ -64,6 +64,7 @@ import "../inside-elitetee.css";
 import "../member-portal.css";
 import "../member-portal-theme.css";
 import "../member-portal-admin.css";
+import "../club-experience.css";
 
 type FormState = {
   auth_user_id: string;
@@ -595,7 +596,28 @@ export function AdminMembers() {
         ) : null}
 
         {activeTab === "overview" ? (
-          <AdminMetricGrid metrics={overviewMetrics} isLoading={isLoadingDashboard || isLoadingAi} />
+          <>
+            {!isLoadingDashboard && !isLoadingAi && !applicationError && !pendingLoadWarning && !approvedLoadWarning && (
+              <section className="et-brief" aria-label="Membership priorities">
+                <h2>Where to focus today</h2>
+                {overviewMetrics.pendingApplications > 0 && (
+                  <button onClick={() => handleTabChange("applications")}>Review pending applications ({overviewMetrics.pendingApplications}) →</button>
+                )}
+                {overviewMetrics.needsAttention > 0 && (
+                  <button onClick={() => handleTabChange("members")}>Check members needing help ({overviewMetrics.needsAttention}) →</button>
+                )}
+                {overviewMetrics.invitesAwaiting > 0 && (
+                  <button onClick={() => handleTabChange("invites")}>Check unused invitations ({overviewMetrics.invitesAwaiting}) →</button>
+                )}
+                <button onClick={() => handleTabChange("ai")}>
+                  {(overviewMetrics.aiFailures7d ?? 0) > 0
+                    ? "Review failed Ask EliteTee queries this week (" + overviewMetrics.aiFailures7d + ")"
+                    : "Review Ask EliteTee activity"} →
+                </button>
+              </section>
+            )}
+            <AdminMetricGrid metrics={overviewMetrics} isLoading={isLoadingDashboard || isLoadingAi} />
+          </>
         ) : null}
 
         {activeTab === "applications" ? (

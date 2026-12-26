@@ -29,10 +29,10 @@ export function CourseDirectoryCard({ course, onOpen, isOnBucketList = false }: 
   const showCommunityBadge = shouldShowCommunityAddedBadge(course);
   const classificationPills = buildCourseClassificationPills(course);
   const activitySummary = buildCourseCardActivitySummary({
-    avgRating: course.avg_rating,
+    avgRating: null,
     roundCount,
     memberCount: course.member_count ?? 0,
-    recommendPct: course.recommend_pct,
+    recommendPct: roundCount > 1 ? course.recommend_pct : null,
   });
 
   return (

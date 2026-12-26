@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+import { photos } from "../../assets/photos";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import {
@@ -53,6 +55,7 @@ export function PortalDiscover({
   expandInvite = false,
   onExpandInviteConsumed,
 }: PortalDiscoverProps) {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState<DiscoverFilters>(DEFAULT_DISCOVER_FILTERS);
   const debouncedFilters = useDebouncedValue(filters, 250);
   const [sortBy, setSortBy] = useState<DiscoverSortOption>("most-relevant");
@@ -144,20 +147,28 @@ export function PortalDiscover({
 
   return (
     <section className="et-discover" aria-labelledby="discover-heading">
-      <header className="et-discover-header">
+      <header className="et-discover-header et-network" style={{
+        backgroundImage: `linear-gradient(96deg,#0a2d26 0%,#0a2d26e3 34%,#0a2d2633 100%), url("${photos.heroAerial}")`
+      }}>
         <p className="et-discover-eyebrow">Private Network</p>
         <h2 id="discover-heading" className="et-discover-title">
-          Discover
+          Your golf network
         </h2>
         <p className="et-discover-lead">
-          Explore members by club, location, interests, and travel — and find meaningful golf
-          connections inside EliteTee.
+          Find a playing partner at home or on your next trip.
         </p>
         {!isLoading && !loadError ? (
           <p className="et-discover-count" aria-live="polite">
             {members.length} member{members.length === 1 ? "" : "s"} in the directory
           </p>
         ) : null}
+        <button type="button" className="et-partner-ask" onClick={() => {
+          const place = viewer?.based_in?.trim();
+          const question = place
+            ? "Find members around " + place + " who are looking for playing partners."
+            : "Which members are looking for playing partners?";
+          navigate("/member-portal", { state: { openAskWith: { question } } });
+        }}>Ask EliteTee to find a partner ↗</button>
       </header>
 
       <InviteGolfer

@@ -66,6 +66,7 @@ import "../member-portal-notifications.css";
 import "../member-portal-mobile.css";
 import "../member-portal-buttons.css";
 import "../member-portal-admin.css";
+import "../club-experience.css";
 
 const INITIAL_LOADER_MS = 1800;
 const TAB_TRANSITION_MS = 650;
@@ -641,6 +642,7 @@ function MemberPortalContent() {
               onClick={() => transitionTo("feed")}
             >
               <span className="inside-logo-mark portal-logo-mark" aria-hidden="true" />
+              <span className="et-wordmark">EliteTee</span>
             </button>
 
             <div className="portal-top-actions">
