@@ -310,6 +310,7 @@ export type FeedMediaItem = {
 };
 
 export type FeedPost = {
+  composerPostType?: ComposerPostType;
   id: string;
   postType: PostType;
   author: PortalGolfer;

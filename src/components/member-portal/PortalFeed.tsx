@@ -23,6 +23,15 @@ import { FeedGettingStarted } from "./FeedGettingStarted";
 import { usePortalToast } from "./PortalToastProvider";
 import type { FirstSessionActionId } from "../../lib/firstSessionActivation";
 
+import "./clubhouse.css";
+
+const feedViews = [
+  ["all", "All posts"],
+  ["looking-for-game", "Game requests"],
+  ["traveling", "Travel plans"],
+  ["round-review", "Rounds"],
+] as const;
+
 type PortalFeedProps = {
   showComposer?: boolean;
   composerId?: string;
@@ -46,6 +55,7 @@ export function PortalFeed({
   const [composerAuthor, setComposerAuthor] = useState(() => buildComposerAuthor(null));
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [viewerIsAdmin, setViewerIsAdmin] = useState(false);
+  const [view, setView] = useState<(typeof feedViews)[number][0]>("all");
   const [memberPosts, setMemberPosts] = useState<FeedPost[]>([]);
   const [nextCursor, setNextCursor] = useState<MemberFeedCursor | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -112,6 +122,7 @@ export function PortalFeed({
   useEffect(() => {
     if (!isActive || !focusPostId) return;
 
+    setView("all");
     const focusElement = () => {
       const element = document.getElementById(`feed-post-${focusPostId}`);
       if (!element) return false;
@@ -155,6 +166,7 @@ export function PortalFeed({
   }
 
   function handlePosted(newPost?: FeedPost) {
+    setView("all");
     showToast("Post shared");
 
     if (newPost) {
@@ -182,7 +194,11 @@ export function PortalFeed({
     () => memberPosts.filter((post) => !shouldSuppressFeedPostFromMemberStream(post)),
     [memberPosts],
   );
-  const hasMemberPosts = visibleMemberPosts.length > 0;
+  const selectedView = focusPostId ? "all" : view;
+  const matchingPosts = visibleMemberPosts.filter(
+    (post) => selectedView === "all" || post.composerPostType === selectedView,
+  );
+  const hasMemberPosts = matchingPosts.length > 0;
 
   return (
     <section className="et-feed et-feed-card-scope" aria-labelledby="feed-heading">
@@ -193,10 +209,10 @@ export function PortalFeed({
             The Clubhouse
           </p>
           <h2 id="feed-heading" className="et-feed-title et-feed-masthead-title">
-            Feed
+            Your next round
           </h2>
           <p className="et-feed-masthead-lead">
-            Rounds, course notes, and conversation shared among approved members.
+            Find a playing partner, plan a trip or share a course worth playing.
           </p>
         </div>
         <div className="et-feed-masthead-media" aria-hidden="true">
@@ -223,9 +239,15 @@ export function PortalFeed({
       ) : null}
 
       <section className="et-feed-stream" aria-label="Member posts">
-        <p className="et-feed-stream-divider" aria-hidden="true">
-          <span>From the members</span>
-        </p>
+        <div className="et-round-tabs" role="group" aria-label="Filter member posts">
+          {feedViews.map(([key, label]) => (
+            <button type="button" key={key} aria-pressed={selectedView === key}
+              onClick={() => { onFocusPostConsumed?.(); setView(key); }}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {selectedView === "all" && (
         <div className="et-feed-list et-feed-list--founder">
           <FeedCard
             post={founderWelcome}
@@ -234,6 +256,8 @@ export function PortalFeed({
             onToast={showToast}
           />
         </div>
+
+        )}
 
         {isLoadingPosts ? (
           <div className="et-loading et-feed-loading" aria-live="polite" aria-busy="true">
@@ -262,7 +286,7 @@ export function PortalFeed({
 
         {!isLoadingPosts && hasMemberPosts ? (
           <div className="et-feed-list">
-            {visibleMemberPosts.map((post, index) => (
+            {matchingPosts.map((post, index) => (
               <FeedCard
                 key={post.id}
                 post={post}
@@ -283,7 +307,21 @@ export function PortalFeed({
           </div>
         ) : null}
 
-        {!isLoadingPosts && !hasMemberPosts && !postsError ? (
+        {!isLoadingPosts && !hasMemberPosts && !postsError && selectedView !== "all" && (
+          <div className="et-feed-empty" role="status">
+            <p className="et-feed-empty-title">
+              {hasMore ? "No matches in the posts loaded so far" : "No posts in this category yet"}
+            </p>
+            <p className="et-feed-empty-lead">
+              {hasMore ? "Load older posts below to continue looking." : "Start a conversation with the club above."}
+            </p>
+            <button type="button" className="et-btn et-btn--secondary" onClick={() => setView("all")}>
+              See all posts
+            </button>
+          </div>
+        )}
+
+        {!isLoadingPosts && !hasMemberPosts && !postsError && selectedView === "all" ? (
           <div className="et-feed-empty">
             <p className="et-feed-empty-title">{earlyStageCopy.feedEmptyTitle}</p>
             <p className="et-feed-empty-lead">{earlyStageCopy.feedEmptyHint}</p>
