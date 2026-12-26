@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { photos } from "../../assets/photos";
+import { ClubBriefing } from "./ClubBriefing";
+import type { MemberProfileRecord } from "../../types/memberProfileRecord";
 import type { FeedPost } from "../../data/portalSocial";
 import { earlyStageCopy } from "../../data/portalSocial";
 import { getFounderWelcomePost } from "../../data/feedMockData";
@@ -54,6 +55,8 @@ export function PortalFeed({
   onFirstSessionAction,
 }: PortalFeedProps) {
   const { showToast } = usePortalToast();
+  const [viewer, setViewer] = useState<MemberProfileRecord | null>(null);
+  const [excluded, setExcluded] = useState<string[]>([]);
   const [composerAuthor, setComposerAuthor] = useState(() => buildComposerAuthor(null));
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [viewerIsAdmin, setViewerIsAdmin] = useState(false);
@@ -73,6 +76,7 @@ export function PortalFeed({
       getCurrentAuthUserId(),
     ]);
     setCurrentUserId(userId ?? null);
+    setViewer(data ?? null);
 
     if (isSupabaseConfigured && supabase) {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -204,29 +208,16 @@ export function PortalFeed({
 
   return (
     <section className="et-feed et-feed-card-scope" aria-labelledby="feed-heading">
-      <header className="et-feed-masthead et-animate-fade-up">
-        <div className="et-feed-masthead-copy">
-          <p className="et-feed-masthead-eyebrow">
-            <span className="et-feed-masthead-rule" aria-hidden="true" />
-            The Clubhouse
-          </p>
-          <h2 id="feed-heading" className="et-feed-title et-feed-masthead-title">
-            Your next round
-          </h2>
-          <p className="et-feed-masthead-lead">
-            Find a playing partner, plan a trip or share a course worth playing.
-          </p>
-        </div>
-        <div className="et-feed-masthead-media" aria-hidden="true">
-          <img
-            src={photos.coastAerial}
-            alt=""
-            width={1024}
-            height={682}
-            decoding="async"
-          />
-        </div>
-      </header>
+      {isActive && (
+        <ClubBriefing viewer={viewer} posts={visibleMemberPosts} excluded={excluded}
+          discover={() => onFirstSessionAction?.("discover")}
+          profile={(id, name) => onViewMemberProfile?.(id, name)}
+          read={(id) => {
+            setView("all");
+            requestAnimationFrame(() => document.getElementById("feed-post-" + id)?.scrollIntoView({block:"center"}));
+          }}
+        />
+      )}
 
       {onFirstSessionAction ? (
         <div className="et-animate-fade-up et-animate-delay-1">
@@ -298,6 +289,7 @@ export function PortalFeed({
                 onPostUpdated={handlePostUpdated}
                 onPostDeleted={handlePostDeleted}
                 onAuthorBlocked={(userId) => {
+                  setExcluded(ids => [...ids, userId]);
                   setMemberPosts((current) =>
                     current.filter((post) => post.authorUserId !== userId),
                   );

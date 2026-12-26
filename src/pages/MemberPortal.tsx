@@ -689,9 +689,9 @@ function MemberPortalContent() {
               {viewerIsAdmin ? (
                 <Link
                   to="/admin-members?tab=moderation"
-                  className="portal-btn portal-btn--outline portal-admin-link"
+                  aria-label="Admin moderation" className="portal-btn portal-btn--outline portal-admin-link"
                 >
-                  Admin moderation
+                  Admin<span className="et-admin-extra"> moderation</span>
                 </Link>
               ) : null}
               <button

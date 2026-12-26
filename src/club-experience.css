@@ -7,7 +7,7 @@
 @media(min-width: 900px){
   .et-theme-portal .portal-chrome .portal-top { padding-block:.5rem }
   .et-theme-portal .portal-chrome .portal-top .portal-shell { min-height:3rem }
-  .et-theme-portal .portal-chrome .portal-logo-mark { width:2.5rem;height:2.5rem }
+
   .et-theme-portal .portal-top-actions .portal-btn { font-size:.77rem; letter-spacing:.04em; padding:.6rem 1rem; border-radius:2rem }
   .et-theme-portal .portal-tabs--desktop .portal-tab {
     color:#e2ebe6; text-transform:none; font-size:.94rem; letter-spacing:.02em;
@@ -92,3 +92,51 @@
 .et-brief{padding:1.4rem}
 .et-brief h2{font:1.55rem Georgia,serif;color:inherit;margin:0 0 .85rem}
 .et-brief button{margin:.2rem .35rem .2rem 0}
+
+/* The transparent 1024 × 682 mark has a 542 × 566 ink area. */
+.portal-page.et-theme-portal .portal-chrome .portal-logo-link {gap:.55rem;min-height:44px}
+.portal-page.et-theme-portal .portal-chrome .portal-logo-mark {
+  width:48px;height:48px;flex:none;mask-size:auto 100%;-webkit-mask-size:auto 100%;
+}
+.portal-page.et-theme-portal .portal-chrome .et-wordmark {font-size:1.65rem}
+.portal-page.et-theme-portal .portal-admin-link .et-admin-extra {margin-left:.25em}
+@media(max-width:899px) {
+  .portal-page.et-theme-portal .portal-chrome .portal-logo-mark {width:42px;height:42px}
+  .portal-page.et-theme-portal .portal-admin-link .et-admin-extra {display:none}
+  .portal-page.et-theme-portal .portal-top-actions .portal-admin-link {min-width:0;padding:.6rem .75rem;letter-spacing:.05em;font-size:.75rem}
+}
+.et-theme-portal .et-feed {grid-template-columns:minmax(0,1fr)}
+.et-briefing {
+  background:#fffefb;border-radius:1.15rem;overflow:hidden;box-shadow:0 5px 24px #1533270c,0 0 0 1px #233b3015;
+  color:#183c31;overflow-wrap:anywhere
+}
+.et-briefing header {background:#102f28 center 52%/cover;padding:clamp(1.3rem,4vw,2.55rem);color:#fffdf5}
+.et-briefing header p,.et-briefing-links small {
+  font:600 .7rem/1.55 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.145em;margin:0;color:#f2d79f
+}
+.et-briefing header p span {padding:0 .45em}
+.et-briefing header h2 {margin:.55rem 0 .65rem;color:inherit;font:clamp(2.05rem,4.6vw,3.55rem)/1.09 Georgia,serif;letter-spacing:-.045em}
+.et-briefing header div {max-width:26rem;font-size:1rem;line-height:1.5;text-wrap:pretty}
+.et-briefing button {font:inherit;cursor:pointer;border:none;color:inherit;min-height:44px}
+.et-briefing header button {
+  display:inline-flex;align-items:center;gap:.8rem;margin-top:1.25rem;background:#f7e6be;color:#15372c;
+  border-radius:3rem;padding:.65rem 1.15rem;font:600 .9rem/1.4 system-ui,sans-serif
+}
+.et-briefing header button:hover {background:#fff8e6}
+.et-briefing-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.et-briefing-links button {position:relative;background:transparent;text-align:left;padding:1.3rem 3rem 1.3rem 1.55rem;min-width:0}
+.et-briefing-links button+button {border-left:1px solid #e3e6dc}
+.et-briefing-links small {color:#786033}
+.et-briefing-links strong {display:block;font:1.42rem/1.22 Georgia,serif;margin:.3rem 0}
+.et-briefing-links span {display:block;color:#55675f;font-size:.9rem;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.et-briefing-links button::after {content:"→";position:absolute;top:calc(50% - .7rem);right:1.2rem;font-size:1.2rem}
+.et-briefing-links button:hover {background:#f2f5ee}
+.et-briefing button:focus-visible {outline:3px solid #ad8137;outline-offset:-4px}
+@media(max-width:600px){
+  .et-briefing-links {grid-template-columns:minmax(0,1fr)}
+  .et-briefing-links button {padding:.9rem 2.7rem .9rem 1.25rem}
+  .et-briefing-links button+button {border:0;border-top:1px solid #e3e6dc}
+  .et-briefing-links strong {font-size:1.24rem;margin:.15rem 0}
+  .et-briefing header {background-blend-mode:normal,multiply;background-color:#a1aaa3}
+  .et-briefing header p {letter-spacing:.09em;font-size:.65rem}
+}
