@@ -1,3 +1,4 @@
+import { ClubPulse } from "../components/admin/ClubPulse";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AdminActivityPanel } from "../components/admin/AdminActivityPanel";
@@ -616,6 +617,7 @@ export function AdminMembers() {
                 </button>
               </section>
             )}
+            {!isLoadingDashboard && !loadError && <ClubPulse />}
             <AdminMetricGrid metrics={overviewMetrics} isLoading={isLoadingDashboard || isLoadingAi} />
           </>
         ) : null}

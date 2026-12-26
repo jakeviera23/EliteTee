@@ -325,7 +325,7 @@ export function FeedComposer({ author, onPosted, id }: FeedComposerProps) {
       {!expanded && (
         <div className="et-round-shortcuts" role="group" aria-label="Start a post">
           {(["looking-for-game", "traveling", "round-review"] as const).map((kind, index) => (
-            <button key={kind} type="button" onClick={() => {
+            <button key={kind} data-game-request={kind === "looking-for-game" ? "true" : undefined} type="button" onClick={() => {
               selectType(kind);
               setExpanded(true);
               requestAnimationFrame(() => {

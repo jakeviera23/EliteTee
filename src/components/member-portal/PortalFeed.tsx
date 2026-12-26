@@ -1,3 +1,5 @@
+import { gameMatches } from "../../lib/playBoard";
+import "./benefits.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ClubBriefing } from "./ClubBriefing";
 import type { MemberProfileRecord } from "../../types/memberProfileRecord";
@@ -28,6 +30,7 @@ import "./clubhouse.css";
 
 const feedViews = [
   ["all", "All posts"],
+  ["play", "Find a game"],
   ["looking-for-game", "Game requests"],
   ["traveling", "Travel plans"],
   ["round-review", "Rounds"],
@@ -61,6 +64,9 @@ export function PortalFeed({
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [viewerIsAdmin, setViewerIsAdmin] = useState(false);
   const [view, setView] = useState<(typeof feedViews)[number][0]>("all");
+  const [area, setArea] = useState("");
+  const [days, setDays] = useState(30);
+  const [kind, setKind] = useState("");
   const [memberPosts, setMemberPosts] = useState<FeedPost[]>([]);
   const [nextCursor, setNextCursor] = useState<MemberFeedCursor | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -201,7 +207,10 @@ export function PortalFeed({
     [memberPosts],
   );
   const selectedView = focusPostId ? "all" : view;
-  const matchingPosts = visibleMemberPosts.filter(
+  const board = selectedView === "play";
+  const inWindow = !nextCursor || Date.parse(nextCursor.createdAt) >= Date.now() - days * 86400000;
+  const canPage = hasMore && (!board || inWindow);
+  const matchingPosts = board ? gameMatches(visibleMemberPosts, area, days, kind) : visibleMemberPosts.filter(
     (post) => selectedView === "all" || post.composerPostType === selectedView,
   );
   const hasMemberPosts = matchingPosts.length > 0;
@@ -240,6 +249,35 @@ export function PortalFeed({
             </button>
           ))}
         </div>
+        {board && <section className="et-book et-games" aria-label="Playing opportunities">
+          <h2>Find a game</h2>
+          <p>Search game requests and travel plans by posting date. Confirm availability with the golfer.</p>
+          <div className="et-benefit-fields">
+            <label>Where or who<input type="search" placeholder="Course, town or golfer" value={area}
+              onChange={event => setArea(event.target.value)} /></label>
+            <label>Looking for<select value={kind} onChange={event => setKind(event.target.value)}>
+              <option value="">Games and trips</option><option value="looking-for-game">Games</option>
+              <option value="traveling">Travel plans</option>
+            </select></label>
+            <label>Posted<select value={days} onChange={event => setDays(Number(event.target.value))}>
+              {[7,30,90].map(d => <option key={d} value={d}>Last {d} days</option>)}
+            </select></label>
+          </div>
+          <div className="et-benefit-links">
+            {viewer?.based_in?.trim() && <button type="button" onClick={() => setArea(viewer.based_in.split(",")[0]!.trim())}>
+              Search {viewer.based_in.split(",")[0]}
+            </button>}
+            <button type="button" onClick={() => {setArea("");setKind("");setDays(30);}}>Reset</button>
+            {showComposer && <button type="button" onClick={() => {
+              const composer = document.getElementById(composerId);
+              composer?.querySelector<HTMLButtonElement>("[data-game-request]")?.click();
+              composer?.scrollIntoView({block:"center"});
+            }}>Post a game request ↗</button>}
+          </div>
+          <p role="status">{matchingPosts.length} matching posts{canPage ? " so far" : ""}</p>
+          {canPage && <button type="button" className="et-benefit-action" disabled={isLoadingMore}
+            onClick={() => void loadMorePosts()}>{isLoadingMore ? "Searching…" : "Search older posts"}</button>}
+        </section>}
         {selectedView === "all" && (
           <details className="et-founder-note">
             <summary>Welcome to EliteTee · A note from Jake</summary>
@@ -299,7 +337,7 @@ export function PortalFeed({
           </div>
         ) : null}
 
-        {!isLoadingPosts && !hasMemberPosts && !postsError && selectedView !== "all" && (
+        {!isLoadingPosts && !hasMemberPosts && !postsError && !board && selectedView !== "all" && (
           <div className="et-feed-empty" role="status">
             <p className="et-feed-empty-title">
               {hasMore ? "No matches in the posts loaded so far" : "No posts in this category yet"}
@@ -356,7 +394,7 @@ export function PortalFeed({
           </div>
         ) : null}
 
-        {!isLoadingPosts && hasMore ? (
+        {!isLoadingPosts && !board && hasMore ? (
           <button
             type="button"
             className="et-feed-load-more"
