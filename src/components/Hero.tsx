@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { MouseEvent } from "react";
 import { photos } from "../assets/photos";
-import { publicEarlyStageCopy } from "../data/content";
+
 
 function scrollToApply(event: MouseEvent<HTMLAnchorElement>) {
   if (window.location.pathname !== "/") return;
@@ -29,25 +29,21 @@ export function Hero() {
       <div className="hero-cinematic-overlay" aria-hidden />
       <div className="hero-cinematic-inner layout">
         <div className="hero-cinematic-copy">
-          <p className="hero-cinematic-eyebrow">Curated golf community</p>
+          <p className="hero-cinematic-eyebrow">Private golf membership</p>
           <h1 id="hero-heading" className="hero-cinematic-title">
-            Golf&apos;s Highest-Quality Social Community.
+            Find your next group. Plan your next round.
           </h1>
           <p className="hero-cinematic-desc">
-            A curated golf community for serious golfers to share rounds, discover courses, and
-            build trusted relationships through the game.
+            Meet golfers where you play, compare courses through member reviews, and build a golf trip around your dates.
           </p>
           <div className="hero-actions hero-cinematic-actions">
             <a href="/#apply" className="btn-hero btn-hero--primary" onClick={scrollToApply}>
-              Join EliteTee
+              Apply for membership
             </a>
-            <Link to="/login" className="btn-hero btn-hero--ghost">
-              Sign In
-            </Link>
+            <a href="#society" className="btn-hero btn-hero--ghost">See how it works</a>
           </div>
           <p className="hero-cinematic-note">
-            Not the biggest golf community — the highest-quality one. {publicEarlyStageCopy.earlyCommunity}
-            . {publicEarlyStageCopy.applicationsReviewed}. {publicEarlyStageCopy.iphonePrivateBeta}.
+            Already a member? <Link to="/login" style={{color:"inherit",textDecoration:"underline"}}>Sign in</Link>
           </p>
         </div>
       </div>

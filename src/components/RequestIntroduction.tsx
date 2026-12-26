@@ -106,8 +106,7 @@ export function RequestIntroduction() {
           <span className="request-logo-mark" aria-hidden="true" />
           <h2 id="request-heading">Request Membership</h2>
           <p className="section-lead request-lead">
-            EliteTee is a curated golf community for serious golfers to share rounds, discover
-            courses, and build trusted relationships through the game.
+            Where would you like to play next? Include the destination and a rough date in your application so we can understand what you’re looking for.
           </p>
           <p className="section-note request-access-note">
             {publicEarlyStageCopy.approvedAccessChannels}
