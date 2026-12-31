@@ -15,3 +15,5 @@
 .et-demo-paper blockquote {margin:1rem 0 0;font:italic 1.25rem/1.4 Newsreader,Georgia,serif}
 .et-demo-note {max-width:45rem;margin:1.4rem auto;color:#4d6056;font:.87rem/1.6 Inter,sans-serif}
 @media(max-width:720px){.et-public-demo .et-demo-stage{grid-template-columns:minmax(0,1fr)}.et-demo-scene{min-height:18rem}.et-demo-switch button{font-size:.86rem;padding:.6rem .75rem}}
+
+@media(max-width:720px){.et-demo-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}

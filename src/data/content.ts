@@ -44,16 +44,16 @@ export const platformFeatures: PlatformFeature[] = [
   },
   {
     id: "network",
-    title: "Build Trusted Relationships",
+    title: "Beyond the Round",
     description:
-      "Create meaningful connections through golf, travel, and shared experiences — quality over volume.",
+      "Get to know your playing partners. A shared interest in golf can grow into a friendship, a professional referral or a business partnership.",
   },
 ];
 
 export const modernGolfer = {
-  title: "From the caddie yard",
-  lead: "EliteTee founder Jake Viera spent years caddying in Florida and the Hamptons. That experience inspired a place to ask a local golfer a simple question.",
-  description: "If you had one round here, where would you play? Ask a golfer who knows the area before you travel, then see who’s up for a round.",
+  title: "Beyond the scorecard",
+  lead: "EliteTee founder Jake Viera spent years caddying in Florida and the Hamptons. He built EliteTee for the conversations between shots.",
+  description: "You might leave the 18th green with a regular Sunday game, a mentor in your field or someone you’d hire for your next project. Start with golf and let the relationship grow at its own pace.",
 };
 
 export const membershipWorksLead =
@@ -104,7 +104,7 @@ export const memberStandards: string[] = [
   "Share golf experiences in good faith — rounds, travel, courses, and the culture of the game.",
   "Treat fellow members with the courtesy expected on and off the course.",
   "Optional verification supports trust within a curated community of serious golfers.",
-  "Respect a member’s decision to decline an invitation.",
+  "Ask before discussing business or sharing contact details. Respect a member’s decision to decline an invitation.",
 ];
 
 export const navLinks = [
