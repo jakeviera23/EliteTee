@@ -1,0 +1,30 @@
+.et-message-archive {
+  margin: 0 auto 1rem;
+  color: #25463b;
+  font-size: .925rem;
+}
+.et-message-archive summary {
+  width: fit-content;
+  cursor: pointer;
+  padding: .75rem 0;
+}
+.et-message-archive article {
+  padding: 1rem;
+  border-top: 1px solid #d6ddd5;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.et-message-archive p { white-space: pre-wrap; margin: .5rem 0 0; }
+.et-unread-count {
+  display: inline-block;
+  padding: .12rem .36rem;
+  margin-left: .35rem;
+  border-radius: 1rem;
+  background: #e9cc8a;
+  color: #16382f;
+  font: 600 .75rem/1.25 system-ui, sans-serif;
+  letter-spacing: normal;
+}
+.portal-bottom-nav .portal-bottom-nav-btn { position: relative; }
+.portal-bottom-nav .portal-bottom-nav-icon svg { width: 1.2rem; height: 1.2rem; }
+.portal-bottom-nav .et-unread-count { position: absolute; top: 0; right: 4%; }

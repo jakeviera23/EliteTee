@@ -9,7 +9,8 @@ type CourseFiltersBarProps = {
   filterOptions: CourseFilterOptions;
   sortBy: CourseSortOption;
   onSortChange: (value: CourseSortOption) => void;
-  onOpenMobileFilters: () => void;
+  expanded: boolean;
+  onExpand: () => void;
 };
 
 function FilterSelect({
@@ -30,6 +31,7 @@ function FilterSelect({
       <span>{label}</span>
       <select value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">{emptyLabel}</option>
+        {value && !options.includes(value) && <option value={value}>{value}</option>}
         {options.map((option) => (
           <option key={option} value={option}>
             {option}
@@ -48,7 +50,8 @@ export function CourseFiltersBar({
   filterOptions,
   sortBy,
   onSortChange,
-  onOpenMobileFilters,
+  expanded,
+  onExpand,
 }: CourseFiltersBarProps) {
   const activeFilterCount = countActiveFilters(filters);
 
@@ -68,40 +71,27 @@ export function CourseFiltersBar({
     onFiltersChange(next);
   }
 
-  function clearFilters() {
-    onFiltersChange({
-      country: "",
-      region: "",
-      city: "",
-      courseType: "",
-      accessType: "",
-    });
-  }
-
   return (
-    <div className="et-courses-filters">
-      <label className="et-courses-search">
-        <span className="visually-hidden">Search courses</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search by course name, city, region, or country…"
-          autoComplete="off"
-        />
-      </label>
-
-      <div className="et-courses-filters-toolbar">
-        <button
-          type="button"
-          className="et-btn et-btn--secondary et-courses-filters-mobile-trigger"
-          onClick={onOpenMobileFilters}
-          aria-haspopup="dialog"
-        >
-          Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+    <div className="et-lib-tools">
+      <div className="et-lib-bar">
+        <label className="et-lib-input">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7">
+            <circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>
+          </svg>
+          <input type="search" aria-label="Search by course or destination" value={query}
+            placeholder="Search courses or destinations" autoComplete="off"
+            onChange={event => onQueryChange(event.target.value)} />
+        </label>
+        <button type="button" aria-controls="et-lib-fields" aria-expanded={expanded} onClick={onExpand}>
+          Filters{activeFilterCount ? " (" + activeFilterCount + ")" : ""} {expanded ? "−" : "+"}
         </button>
-
-        <div className="et-courses-filters-desktop" role="group" aria-label="Course filters">
+        <select aria-label="Sort courses" value={sortBy}
+          onChange={event => onSortChange(event.target.value as CourseSortOption)}>
+          {(Object.keys(COURSE_SORT_LABELS) as CourseSortOption[]).map(key =>
+            <option key={key} value={key}>{COURSE_SORT_LABELS[key]}</option>)}
+        </select>
+      </div>
+      <div id="et-lib-fields" hidden={!expanded}>
           <FilterSelect
             label="Country"
             value={filters.country}
@@ -137,27 +127,12 @@ export function CourseFiltersBar({
             onChange={(value) => updateFilter("accessType", value)}
             emptyLabel="All access"
           />
-          <label className="et-courses-filter">
-            <span>Sort</span>
-            <select
-              value={sortBy}
-              onChange={(event) => onSortChange(event.target.value as CourseSortOption)}
-            >
-              {(Object.keys(COURSE_SORT_LABELS) as CourseSortOption[]).map((option) => (
-                <option key={option} value={option}>
-                  {COURSE_SORT_LABELS[option]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {activeFilterCount > 0 ? (
-          <button type="button" className="et-courses-filters-clear" onClick={clearFilters}>
-            Clear filters
-          </button>
-        ) : null}
       </div>
+      {!expanded && activeFilterCount > 0 && <div className="et-lib-chips">
+        {(Object.keys(filters) as (keyof CourseDirectoryFilters)[]).map(key =>
+          filters[key] && <button key={key} type="button" aria-label={"Remove " + filters[key]}
+            onClick={() => updateFilter(key, "")}>{filters[key]} ×</button>)}
+      </div>}
     </div>
   );
 }

@@ -7,8 +7,7 @@ export function Footer() {
         <div className="footer-brand">
           <p className="footer-copy">© EliteTee</p>
           <p className="footer-tagline">
-            A curated golf community for serious golfers — share rounds, discover courses, and
-            build trusted relationships through the game.
+            A private golf network open to applicants worldwide.
           </p>
           <p className="footer-contact">
             Questions? Contact us at{" "}

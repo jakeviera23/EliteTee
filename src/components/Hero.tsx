@@ -1,7 +1,13 @@
 import { Link } from "react-router-dom";
-import type { MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { photos } from "../assets/photos";
-import { publicEarlyStageCopy } from "../data/content";
+
+
+const views = [
+  { label: "The coast", src: photos.heroCoastal },
+  { label: "The fairway", src: photos.coastAerial },
+  { label: "The clubhouse", src: photos.clubhouseEveningLuxury },
+];
 
 function scrollToApply(event: MouseEvent<HTMLAnchorElement>) {
   if (window.location.pathname !== "/") return;
@@ -15,12 +21,13 @@ function scrollToApply(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 export function Hero() {
+  const [view, setView] = useState(views[0]!);
   return (
     <section className="hero-cinematic" aria-labelledby="hero-heading">
       <img
         className="hero-cinematic-bg"
-        src={photos.heroCoastal}
-        alt="Golfer on a coastal fairway overlooking the ocean"
+        src={view.src}
+        alt=""
         loading="eager"
         decoding="async"
         fetchPriority="high"
@@ -29,26 +36,30 @@ export function Hero() {
       <div className="hero-cinematic-overlay" aria-hidden />
       <div className="hero-cinematic-inner layout">
         <div className="hero-cinematic-copy">
-          <p className="hero-cinematic-eyebrow">Curated golf community</p>
+          <p className="hero-cinematic-eyebrow">A global golf society</p>
           <h1 id="hero-heading" className="hero-cinematic-title">
-            Golf&apos;s Highest-Quality Social Community.
+            Find your next group. <em>Plan your next round.</em>
           </h1>
           <p className="hero-cinematic-desc">
-            A curated golf community for serious golfers to share rounds, discover courses, and
-            build trusted relationships through the game.
+            Meet golfers close to home and around the world. Get firsthand course advice, find a fourth or plan a round before you land.
           </p>
           <div className="hero-actions hero-cinematic-actions">
             <a href="/#apply" className="btn-hero btn-hero--primary" onClick={scrollToApply}>
-              Join EliteTee
+              Apply for membership
             </a>
-            <Link to="/login" className="btn-hero btn-hero--ghost">
-              Sign In
-            </Link>
+            <a href="#society" className="btn-hero btn-hero--ghost">See how it works</a>
           </div>
           <p className="hero-cinematic-note">
-            Not the biggest golf community — the highest-quality one. {publicEarlyStageCopy.earlyCommunity}
-            . {publicEarlyStageCopy.applicationsReviewed}. {publicEarlyStageCopy.iphonePrivateBeta}.
+            Already a member? <Link to="/login" style={{color:"inherit",textDecoration:"underline"}}>Sign in</Link>
           </p>
+        </div>
+        <div className="club-views" role="group" aria-label="Choose a golf photograph">
+          {views.map((scene) => (
+            <button key={scene.src} type="button" aria-pressed={view === scene}
+              onClick={() => setView(scene)} aria-label={scene.label}>
+              <img src={scene.src} alt="" width="72" height="48" decoding="async" fetchPriority="low" />
+            </button>
+          ))}
         </div>
       </div>
     </section>

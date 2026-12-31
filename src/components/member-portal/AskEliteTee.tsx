@@ -1,6 +1,7 @@
+import { GolfTrip, Itinerary, type Trip } from "./GolfTrip";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { askCopy, introductionsCopy } from "../../data/portalSocial";
+import { askCopy } from "../../data/portalSocial";
 import {
   ASK_ELITETEE_EXAMPLE_PROMPTS,
   askEliteTee,
@@ -25,7 +26,6 @@ import type { GolfCourseSearchResult } from "../../types/golfCourse";
 import type { ViewMemberProfileHandler } from "../../types/memberProfileNavigation";
 import { CourseDirectoryCard } from "./CourseDirectoryCard";
 import { DiscoverDirectoryCard } from "./discover/DiscoverDirectoryCard";
-import { IntroductionRequestModal } from "./IntroductionRequestModal";
 import { usePortalToast } from "./PortalToastProvider";
 
 type AskEliteTeeProps = {
@@ -91,11 +91,11 @@ export function AskEliteTee({
 }: AskEliteTeeProps) {
   const navigate = useNavigate();
   const { showToast } = usePortalToast();
+  const [trip, setTrip] = useState<Trip | null>(null);
   const [question, setQuestion] = useState("");
   const [response, setResponse] = useState<AskEliteTeeResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [introMember, setIntroMember] = useState<MemberProfileRecord | null>(null);
   const [relationshipContext, setRelationshipContext] = useState<MemberRelationshipContext | null>(
     null,
   );
@@ -116,13 +116,15 @@ export function AskEliteTee({
     void fetchMemberRelationshipContext().then(({ context }) => setRelationshipContext(context));
   }, [isActive, response?.query_id]);
 
-  async function submitQuestion(trimmed: string) {
+  async function submitQuestion(trimmed: string, plan: Trip | null = null, intent?: "find_courses" | "find_members") {
+    if (isLoading) return;
+    setTrip(intent === "find_courses" ? plan : null);
     setIsLoading(true);
     setErrorMessage(null);
     setResponse(null);
     setFeedbackRating(null);
 
-    const { data, error } = await askEliteTee({ question: trimmed });
+    const { data, error } = await askEliteTee({ question: trimmed, ...(intent ? {intent} : {}) });
     setIsLoading(false);
 
     if (error) {
@@ -187,15 +189,6 @@ export function AskEliteTee({
     });
   }
 
-  function handleRespondToIntroduction(requestId: string) {
-    navigate("/member-portal", {
-      state: {
-        restorePortalTab: "introductions",
-        focusIntroductionRequestId: requestId,
-      },
-    });
-  }
-
   const viewer = useMemo<MemberProfileRecord | null>(() => {
     if (!relationshipContext?.currentUserId) return null;
     return {
@@ -250,6 +243,12 @@ export function AskEliteTee({
         <p className="et-ask-lead">{askCopy.lead}</p>
       </header>
 
+      <GolfTrip busy={isLoading} run={(prompt, plan, intent) => {
+        setQuestion(prompt);
+        void submitQuestion(prompt, plan, intent);
+        requestAnimationFrame(() => document.getElementById("et-answer-start")?.scrollIntoView({block:"start"}));
+      }} />
+      <details><summary className="et-examples">Example questions</summary>
       <div className="et-ask-prompts">
         <p className="et-ask-prompts-label" id="ask-elitetee-prompts-label">
           {askCopy.suggestedLabel}
@@ -269,6 +268,7 @@ export function AskEliteTee({
         </div>
       </div>
 
+      </details>
       <form className="et-ask-composer" onSubmit={handleSubmit} aria-busy={isLoading}>
         <div className="et-ask-field">
           <label className="et-ask-field-label" htmlFor="ask-elitetee-question">
@@ -298,6 +298,7 @@ export function AskEliteTee({
         </div>
       </form>
 
+      <div id="et-answer-start" />
       {isLoading ? (
         <div className="et-ask-loading" aria-live="polite" aria-busy="true">
           <div className="et-ask-loading-mark" aria-hidden="true" />
@@ -324,6 +325,8 @@ export function AskEliteTee({
 
       {response && !isLoading ? (
         <div className="et-ask-results">
+          {trip && response.status === "ok" && response.courses.length > 0 &&
+            <Itinerary trip={trip} courses={response.courses} />}
           <article
             className={`et-ask-answer${
               response.status === "insufficient_data" ? " et-ask-answer--limited" : ""
@@ -402,8 +405,6 @@ export function AskEliteTee({
                       relationshipContext={relationshipContext}
                       matchReasonsOverride={memberMap.get(member.user_id) ?? []}
                       onViewProfile={handleViewProfile}
-                      onRequestIntroduction={setIntroMember}
-                      onRespondToIntroduction={handleRespondToIntroduction}
                       onMessageMember={handleMessageMember}
                     />
                   );
@@ -502,17 +503,6 @@ export function AskEliteTee({
         </div>
       ) : null}
 
-      {introMember ? (
-        <IntroductionRequestModal
-          member={introMember}
-          onClose={() => setIntroMember(null)}
-          onSubmitted={() => {
-            showToast(introductionsCopy.submitSuccess);
-            setIntroMember(null);
-            void fetchMemberRelationshipContext().then(({ context }) => setRelationshipContext(context));
-          }}
-        />
-      ) : null}
     </section>
   );
 }

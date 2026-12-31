@@ -1,3 +1,4 @@
+import { GolfPortfolio } from "./GolfPortfolio";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { earlyStageCopy, type FeedPost } from "../../data/portalSocial";
 import { getCurrentAuthUserId } from "../../lib/authUserLinking";
@@ -98,8 +99,6 @@ type GolferProfilePageProps = {
   onBack?: () => void;
   backLabel?: string;
   onMessageMember?: (userId: string, memberName: string) => void;
-  onRequestIntroduction?: (member: MemberProfileRecord) => void;
-  onRespondToIntroduction?: (requestId: string) => void;
   relationshipContext?: MemberRelationshipContext | null;
   onViewMemberProfile?: (userId: string, memberName: string) => void;
   onOpenFeedPost?: (postId: string) => void;
@@ -114,8 +113,6 @@ export function GolferProfilePage({
   onBack,
   backLabel = "Back",
   onMessageMember,
-  onRequestIntroduction,
-  onRespondToIntroduction,
   relationshipContext = null,
   onViewMemberProfile: _onViewMemberProfile,
   onOpenFeedPost,
@@ -303,7 +300,7 @@ export function GolferProfilePage({
   const showRelationshipActions =
     isViewingOther &&
     Boolean(profileUserId) &&
-    Boolean(onRequestIntroduction || onRespondToIntroduction || onMessageMember);
+    Boolean(onMessageMember);
   const businessInterests = (memberProfile?.business_interests ?? []).filter(isMeaningfulProfileText);
   const professionLabel = isMeaningfulProfileText(memberProfile?.profession)
     ? String(memberProfile?.profession).trim()
@@ -430,11 +427,6 @@ export function GolferProfilePage({
                       <MemberRelationshipActions
                         otherUserId={profileUserId}
                         context={relationshipContext}
-                        layout="hero"
-                        onRequestIntroduction={() =>
-                          memberProfile && onRequestIntroduction?.(memberProfile)
-                        }
-                        onRespondToRequest={onRespondToIntroduction}
                         onMessage={() =>
                           onMessageMember?.(profileUserId, memberProfile?.full_name ?? "Member")
                         }
@@ -524,11 +516,15 @@ export function GolferProfilePage({
             </div>
           ) : null}
 
+          <GolfPortfolio key={memberProfile.id} rounds={courseRounds} stats={experienceStats}
+            travel={travelLabel} home={locationLabel}
+            saved={isViewingOther || isBucketListLoading ? null : bucketListCount} />
+
           <div className="et-profile-layout">
             <div className="et-profile-main">
               <ProfileSection
                 title="About"
-                description="How this member shows up in the EliteTee network."
+                description="Golf interests and playing preferences."
               >
                 {!isViewingOther ? (
                   <p className="et-profile-section-lead">{earlyStageCopy.profileOnboarding}</p>
@@ -539,33 +535,6 @@ export function GolferProfilePage({
                     <p className="et-profile-section-lead">Connection interests</p>
                     <ProfileProsePreview items={connectionInterestProse} />
                   </div>
-                ) : null}
-              </ProfileSection>
-
-              <ProfileSection
-                title="Experience statistics"
-                description="Real activity drawn from shared rounds and feed posts."
-              >
-                <dl className="et-profile-stats">
-                  <div className="et-profile-stat et-profile-stat--accent">
-                    <dt>Rounds shared</dt>
-                    <dd>{experienceStats.roundsShared}</dd>
-                  </div>
-                  <div className="et-profile-stat">
-                    <dt>Courses played</dt>
-                    <dd>{experienceStats.coursesPlayed}</dd>
-                  </div>
-                  <div className="et-profile-stat">
-                    <dt>Feed posts</dt>
-                    <dd>{experienceStats.feedPosts}</dd>
-                  </div>
-                  <div className="et-profile-stat">
-                    <dt>Connections</dt>
-                    <dd>{experienceStats.connections}</dd>
-                  </div>
-                </dl>
-                {!isViewingOther ? (
-                  <p className="et-profile-note">{earlyStageCopy.profileStatsNote}</p>
                 ) : null}
               </ProfileSection>
 
@@ -678,11 +647,7 @@ export function GolferProfilePage({
                 </ProfileSection>
               ) : null}
 
-              {travelLabel ? (
-                <ProfileSection title="Travel" description="Upcoming golf travel and destinations.">
-                  <p className="et-profile-travel">{travelLabel}</p>
-                </ProfileSection>
-              ) : null}
+
 
               {showConnectionInterestTags ? (
                 <ProfileSection

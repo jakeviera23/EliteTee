@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { experienceCopy, introductionsCopy } from "../data/portalSocial";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { experienceCopy } from "../data/portalSocial";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { CourseDetailGallery } from "../components/member-portal/course-detail/CourseDetailGallery";
 import { CourseDetailMembersPlayed } from "../components/member-portal/course-detail/CourseDetailMembersPlayed";
 import { CourseDetailReviewCards } from "../components/member-portal/course-detail/CourseDetailReviewCards";
@@ -9,7 +9,6 @@ import { EditMemberSubmittedCourseModal } from "../components/member-portal/Edit
 import { BucketListToggleButton } from "../components/member-portal/BucketListToggleButton";
 import { CourseDirectoryCard } from "../components/member-portal/CourseDirectoryCard";
 import { CourseImage } from "../components/member-portal/CourseImage";
-import { IntroductionRequestModal } from "../components/member-portal/IntroductionRequestModal";
 import { usePortalToast } from "../components/member-portal/PortalToastProvider";
 import {
   buildCourseAskPrompts,
@@ -48,7 +47,6 @@ import {
 import type { GolfCourseRecord, GolfCourseSearchResult } from "../types/golfCourse";
 import { isMemberSubmittedCourse } from "../types/golfCourse";
 import type { MemberCourseRoundRecord } from "../types/memberCourseRound";
-import type { MemberProfileRecord } from "../types/memberProfileRecord";
 import type { ViewMemberProfileHandler } from "../types/memberProfileNavigation";
 import "../inside-elitetee.css";
 import "../member-portal.css";
@@ -56,6 +54,9 @@ import "../member-portal-theme.css";
 import "../member-portal-courses.css";
 import "../member-portal-course-detail.css";
 import "../member-portal-buttons.css";
+import { courseWebsite } from "../lib/courseVisit";
+import { CourseVisit } from "../components/member-portal/course-detail/CourseVisit";
+import "../course-guide.css";
 
 type CourseDetailPageProps = {
   onViewMemberProfile?: ViewMemberProfileHandler;
@@ -63,6 +64,9 @@ type CourseDetailPageProps = {
 
 export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps) {
   const navigate = useNavigate();
+  const librarySearch = useLocation().state?.librarySearch;
+  const libraryPath = typeof librarySearch === "string" && librarySearch
+    ? "/courses?" + new URLSearchParams(librarySearch).toString() : "/courses";
   const { slug = "" } = useParams();
   const membersSectionRef = useRef<HTMLElement | null>(null);
   const { showToast } = usePortalToast();
@@ -77,7 +81,6 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditCourseModal, setShowEditCourseModal] = useState(false);
   const [canEditSubmittedCourse, setCanEditSubmittedCourse] = useState(false);
-  const [introMember, setIntroMember] = useState<MemberProfileRecord | null>(null);
   const [relationshipContext, setRelationshipContext] = useState<MemberRelationshipContext | null>(
     null,
   );
@@ -91,7 +94,9 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
     void fetchMemberRelationshipContext().then(({ context }) => setRelationshipContext(context));
   }, [slug]);
 
+  const request = useRef(0);
   const loadCourse = useCallback(async () => {
+    const version = ++request.current;
     if (!slug.trim()) {
       setNotFound(true);
       setIsLoading(false);
@@ -103,6 +108,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
     setLoadError(null);
 
     const { data, error } = await fetchGolfCourseBySlug(slug);
+    if (version !== request.current) return;
 
     if (error) {
       setCourse(null);
@@ -135,6 +141,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
       fetchRelatedCourses(data),
     ]);
 
+    if (version !== request.current) return;
     const nextRounds = courseRounds ?? [];
     setRounds(nextRounds);
     setRelatedCourses(related);
@@ -142,6 +149,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
     const memberIds = [...new Set(nextRounds.map((round) => round.member_user_id))];
     if (memberIds.length > 0) {
       const { data: profiles } = await fetchApprovedMemberProfilesByUserIds(memberIds);
+      if (version !== request.current) return;
       setMemberProfiles(profiles ?? []);
     } else {
       setMemberProfiles([]);
@@ -151,7 +159,9 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
   }, [slug]);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     void loadCourse();
+    return () => { request.current += 1; };
   }, [loadCourse]);
 
   useEffect(() => {
@@ -253,8 +263,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                 <p>This course is not in the EliteTee library yet.</p>
               )}
               <Link
-                to="/member-portal"
-                state={{ restorePortalTab: "courses" }}
+                to={libraryPath}
                 className="portal-btn portal-btn--outline"
               >
                 Back to Courses
@@ -272,10 +281,17 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
   const hasMemberActivity = hasCourseMemberActivity(roundCount, memberCount);
   const isMemberSubmitted = isMemberSubmittedCourse(course);
   const architectYear = formatArchitectYearLine(course.architect, course.year_opened);
-  const courseDetailFacts = buildCourseDetailFacts(course);
+  const website = courseWebsite(course.website_url);
+  const courseDetailFacts = buildCourseDetailFacts(course).filter(fact => fact.label !== "Website" && fact.label !== "Architect");
+  const hasGallery = galleryPhotos.some(photo => photo.id !== "official-course-image");
   const classificationPills = buildCourseClassificationPills(course);
+  const mapQuery = course.latitude != null && course.longitude != null &&
+    Math.abs(course.latitude) <= 90 && Math.abs(course.longitude) <= 180 &&
+    (course.latitude !== 0 || course.longitude !== 0)
+    ? [course.latitude, course.longitude].join(",")
+    : [course.name, location].filter(Boolean).join(", ");
   const locationClassificationFacts = buildCourseLocationClassificationFacts(course);
-  const courseDescription = course.description?.trim() ?? "";
+  const courseDescription = course.description?.trim() || course.editorial_summary?.trim() || "";
   const memberRating =
     course.avg_rating !== null && course.avg_rating !== undefined && roundCount > 0
       ? formatMemberRatingSummary(course.avg_rating, roundCount)
@@ -285,24 +301,20 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
       ? formatCourseRatingDisplay(course.avg_rating)
       : null;
   const latestActivity = formatLatestActivityAt(course.latest_activity_at);
-  const membersPlayedLabel =
-    memberSummaries.length === 1
-      ? "1 EliteTee member has played here"
-      : `${memberSummaries.length} EliteTee members have played here`;
   const membersPlayedCountLabel = formatCourseCountLabel(memberCount, "member", "members");
   const roundsSharedLabel = formatCourseCountLabel(roundCount, "round", "rounds");
-  const recommendLabel = formatCourseRecommendLabel(course.recommend_pct ?? null, roundCount);
+  const recommendLabel = roundCount > 1 ? formatCourseRecommendLabel(course.recommend_pct ?? null, roundCount) : null;
 
   return (
     <div className="inside-page portal-page portal-page--social et-theme-portal">
       <main className="portal-main portal-main--social">
         <div className="portal-shell">
-          <article className="et-course-detail" aria-labelledby="course-detail-heading">
+          <article className="et-course-detail et-guide" aria-labelledby="course-detail-heading">
             <button
               type="button"
               className="et-course-detail-back"
               onClick={() =>
-                navigate("/member-portal", { state: { restorePortalTab: "courses" } })
+                navigate(libraryPath, {replace:true})
               }
             >
               ← Back to Courses
@@ -319,12 +331,12 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                   thumbnailUrl={course.thumbnail_url}
                   golfCourseId={course.id}
                   variant="hero"
-                  overlay
+                  alt={course.name}
                   loading="eager"
                 />
               </div>
               <div className="et-course-detail-hero-body">
-                <p className="et-course-detail-eyebrow">Course Profile</p>
+                <p className="et-course-detail-eyebrow">EliteTee · Course guide</p>
                 <h1 id="course-detail-heading" className="et-course-detail-title">
                   {course.name}
                 </h1>
@@ -353,7 +365,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                     {ratingDisplay ? (
                       <div className="et-course-detail-hero-stat et-course-detail-hero-stat--rating">
                         <dt>Average rating</dt>
-                        <dd>{ratingDisplay}</dd>
+                        <dd>{ratingDisplay} / 10</dd>
                       </div>
                     ) : null}
                     {membersPlayedCountLabel ? (
@@ -370,23 +382,13 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                     ) : null}
                     {recommendLabel ? (
                       <div className="et-course-detail-hero-stat">
-                        <dt>Would play again</dt>
+                        <dt>Member feedback</dt>
                         <dd>{recommendLabel}</dd>
                       </div>
                     ) : null}
                   </dl>
                 ) : (
-                  <section
-                    className="et-course-detail-network-status"
-                    aria-labelledby="course-network-status-heading"
-                  >
-                    <h2 id="course-network-status-heading" className="et-course-detail-network-status-title">
-                      EliteTee activity
-                    </h2>
-                    <p className="et-course-detail-network-status-copy">
-                      No member experiences yet. Be the first member to share a round at {course.name}.
-                    </p>
-                  </section>
+                  <p className="et-course-detail-network-status-copy">Be the first to share a round here.</p>
                 )}
               </div>
             </header>
@@ -402,20 +404,12 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                 </button>
                 <BucketListToggleButton courseId={course.id} variant="et-secondary" />
               </div>
-              <div className="et-course-detail-actions-secondary">
-                {memberSummaries.length > 0 ? (
-                  <button type="button" className="et-btn et-btn--secondary" onClick={scrollToMembers}>
-                    {membersPlayedLabel}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="et-btn et-btn--secondary"
-                  onClick={() => handleAskAboutCourse(askPrompts[0] ?? `Who has played ${course.name}?`)}
-                >
-                  Ask EliteTee About This Course
-                </button>
-              </div>
+              <nav className="et-guide-nav" aria-label="On this page">
+                {rounds.length > 0 && <a href="#course-reviews-heading">Reviews ({rounds.length})</a>}
+                {hasGallery && <a href="#course-gallery-heading">Photos ({galleryPhotos.length})</a>}
+                {memberSummaries.length > 0 && <button type="button" onClick={scrollToMembers}>Players ({memberSummaries.length})</button>}
+                {relatedCourses.length > 0 && <a href="#course-related-heading">Similar courses</a>}
+              </nav>
               {canEditSubmittedCourse ? (
                 <button
                   type="button"
@@ -427,7 +421,10 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
               ) : null}
             </div>
 
-            <div className="et-course-detail-layout">
+            <CourseVisit key={course.id} name={course.name} place={location} website={website}
+              mapQuery={mapQuery} onAsk={handleAskAboutCourse} />
+
+            <div className={"et-course-detail-layout" + (!courseDescription && !rounds.length && !relatedCourses.length ? " et-guide-sparse" : "")}>
               <div className="et-course-detail-main">
                 {courseDescription ? (
                   <section className="et-course-detail-section" aria-labelledby="course-summary-heading">
@@ -435,57 +432,37 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                       About this course
                     </h2>
                     <p className="et-course-detail-summary">{courseDescription}</p>
-                    {course.image_attribution ? (
-                      <p className="et-course-detail-attribution">Photo: {course.image_attribution}</p>
-                    ) : null}
                   </section>
                 ) : null}
 
-                {hasMemberActivity && (latestActivity || memberRating?.detail) ? (
-                  <section className="et-course-detail-section" aria-labelledby="course-stats-heading">
-                    <h2 id="course-stats-heading" className="et-course-detail-section-title">
-                      Member intelligence
-                    </h2>
-                    <p className="et-course-detail-section-lead">
-                      Additional network context from EliteTee member rounds and reviews.
-                    </p>
-                    <dl className="et-course-detail-stats-grid et-course-detail-stats-grid--compact">
-                      {latestActivity ? (
-                        <div className="et-course-detail-stat-card">
-                          <dt>Latest activity</dt>
-                          <dd>{latestActivity}</dd>
-                        </div>
-                      ) : null}
-                      {memberRating?.detail ? (
-                        <div className="et-course-detail-stat-card">
-                          <dt>Rating basis</dt>
-                          <dd>{memberRating.detail}</dd>
-                        </div>
-                      ) : null}
-                    </dl>
-                  </section>
-                ) : null}
+                {course.image_attribution && <p className="et-course-detail-attribution">Photo credit · {course.image_attribution}</p>}
 
+                {hasGallery && (
                 <section className="et-course-detail-section" aria-labelledby="course-gallery-heading">
                   <h2 id="course-gallery-heading" className="et-course-detail-section-title">
                     Photography
                   </h2>
                   <CourseDetailGallery photos={galleryPhotos} />
-                </section>
+                </section>)}
 
-                <section className="et-course-detail-section" aria-labelledby="course-reviews-heading">
+                {rounds.length > 0 && <section className="et-course-detail-section" aria-labelledby="course-reviews-heading">
                   <h2 id="course-reviews-heading" className="et-course-detail-section-title">
                     Member reviews
                   </h2>
+                  {(latestActivity || memberRating?.detail) && (
+                    <p className="et-course-detail-section-lead">
+                      {[memberRating?.detail, latestActivity && "Last activity " + latestActivity].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
                   <CourseDetailReviewCards
                     rounds={rounds}
                     profilesByUserId={profilesByUserId}
                     onRoundsChanged={() => void loadCourse()}
                     onViewMemberProfile={onViewMemberProfile}
                   />
-                </section>
+                </section>}
 
-                <section
+                {memberSummaries.length > 0 && <section
                   ref={membersSectionRef}
                   id="course-detail-members"
                   className="et-course-detail-section"
@@ -500,15 +477,6 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                     relationshipContext={relationshipContext}
                     currentUserId={currentUserId}
                     onViewMemberProfile={onViewMemberProfile}
-                    onRequestIntroduction={setIntroMember}
-                    onRespondToIntroduction={(requestId) =>
-                      navigate("/member-portal", {
-                        state: {
-                          restorePortalTab: "introductions",
-                          focusIntroductionRequestId: requestId,
-                        },
-                      })
-                    }
                     onMessageMember={(member) => {
                       const memberUserId = member.user_id?.trim();
                       if (!memberUserId) return;
@@ -523,7 +491,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                     }}
                     onAddPlayed={hasMemberActivity ? undefined : () => setShowAddModal(true)}
                   />
-                </section>
+                </section>}
 
                 {relatedCourses.length > 0 ? (
                   <section className="et-course-detail-section" aria-labelledby="course-related-heading">
@@ -531,14 +499,14 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                       Related courses
                     </h2>
                     <p className="et-course-detail-section-lead">
-                      Matched by country, region, type, access, and member rating proximity.
+                      Explore courses with a similar location, style or access policy.
                     </p>
                     <ul className="et-course-detail-related-grid">
                       {relatedCourses.map((related) => (
                         <li key={related.id}>
                           <CourseDirectoryCard
                             course={related}
-                            onOpen={(relatedSlug) => navigate(`/courses/${relatedSlug}`)}
+                            onOpen={(relatedSlug) => navigate(`/courses/${relatedSlug}`, {state:{librarySearch}})}
                             isOnBucketList={bucketListCourseIds.includes(related.id)}
                           />
                         </li>
@@ -562,13 +530,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                         <div key={fact.label}>
                           <dt>{fact.label}</dt>
                           <dd>
-                            {fact.label === "Website" ? (
-                              <a href={fact.value} target="_blank" rel="noreferrer noopener">
-                                Visit course website
-                              </a>
-                            ) : (
-                              fact.value
-                            )}
+                            {fact.value}
                           </dd>
                         </div>
                       ))}
@@ -597,7 +559,7 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                     Ask EliteTee
                   </h2>
                   <p className="et-course-detail-section-lead">
-                    Ask about member experiences, connections, and course activity.
+                    Choose a question to edit before sending.
                   </p>
                   <div className="et-course-detail-ask-prompts" role="group" aria-label="Suggested questions">
                     {askPrompts.map((prompt) => (
@@ -611,13 +573,6 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
                       </button>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    className="et-btn et-btn--forest"
-                    onClick={() => handleAskAboutCourse(askPrompts[0] ?? `Who has played ${course.name}?`)}
-                  >
-                    Open Ask EliteTee
-                  </button>
                 </section>
               </aside>
             </div>
@@ -650,17 +605,6 @@ export function CourseDetailPage({ onViewMemberProfile }: CourseDetailPageProps)
         />
       ) : null}
 
-      {introMember ? (
-        <IntroductionRequestModal
-          member={introMember}
-          onClose={() => setIntroMember(null)}
-          onSubmitted={() => {
-            showToast(introductionsCopy.submitSuccess);
-            setIntroMember(null);
-            void fetchMemberRelationshipContext().then(({ context }) => setRelationshipContext(context));
-          }}
-        />
-      ) : null}
     </div>
   );
 }

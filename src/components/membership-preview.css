@@ -1,0 +1,19 @@
+.et-public-demo {padding:clamp(3rem,7vw,6rem) 0;text-align:center;background:#f7f5ee;color:#15372c;scroll-margin-top:5rem}
+.et-public-demo h2,.et-public-demo h3 {font:400 clamp(2.2rem,4.5vw,4rem)/1.06 Newsreader,Georgia,serif;letter-spacing:-.035em;margin:.65rem 0;color:inherit}
+.et-public-demo h3 {font-size:clamp(1.9rem,3.4vw,3rem)}
+.et-demo-switch {display:flex;justify-content:center;flex-wrap:wrap;gap:.45rem;margin:1.55rem 0}
+.et-public-demo button,.et-demo-apply {display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:transparent;border:1px solid #bfcaba;border-radius:2rem;padding:.7rem 1.15rem;color:inherit;font:500 .92rem/1.35 Inter,sans-serif;cursor:pointer;text-decoration:none}
+.et-public-demo button:is([aria-pressed=true],:hover),.et-demo-apply {background:#173f31;color:#fffaf0;border-color:#173f31}
+.et-public-demo :focus-visible {outline:3px solid #ac813c;outline-offset:3px}
+.et-public-demo .et-demo-stage {display:grid;grid-template-columns:1.12fr 1fr;margin:auto;max-width:66rem;overflow:hidden;border:1px solid #d8dccf;border-radius:1.1rem;text-align:left;background:#fffef9;box-shadow:0 14px 32px #14362b0d}
+.et-demo-scene,.et-demo-paper {padding:clamp(1.4rem,3.5vw,3rem);min-width:0}
+.et-demo-scene {display:flex;flex-direction:column;justify-content:flex-end;min-height:23rem;background:#133628 center/cover;color:#fffdf6}
+.et-demo-scene p {color:inherit;font:400 1rem/1.6 Inter,sans-serif;margin:0}
+.et-demo-paper small {color:#795c29;font-size:.72rem;text-transform:uppercase;letter-spacing:.14em}
+.et-demo-paper ul {list-style:none;padding:0;margin:1.25rem 0;font:400 .97rem/1.55 Inter,sans-serif}
+.et-demo-paper li {padding:.75rem 0;border-top:1px solid #e6e4d8}
+.et-demo-paper blockquote {margin:1rem 0 0;font:italic 1.25rem/1.4 Newsreader,Georgia,serif}
+.et-demo-note {max-width:45rem;margin:1.4rem auto;color:#4d6056;font:.87rem/1.6 Inter,sans-serif}
+@media(max-width:720px){.et-public-demo .et-demo-stage{grid-template-columns:minmax(0,1fr)}.et-demo-scene{min-height:18rem}.et-demo-switch button{font-size:.86rem;padding:.6rem .75rem}}
+
+@media(max-width:720px){.et-demo-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}

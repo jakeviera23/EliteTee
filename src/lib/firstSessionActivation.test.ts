@@ -79,7 +79,7 @@ describe("firstSessionActivation", () => {
     expect(FIRST_SESSION_ACTIONS.map((action) => action.id)).toEqual([
       "complete-profile",
       "discover",
-      "request-introduction",
+      "messages",
       "share-experience",
       "invite-golfer",
     ]);

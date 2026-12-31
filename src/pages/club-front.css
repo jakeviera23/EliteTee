@@ -1,0 +1,107 @@
+/* Public homepage only */
+.nav.nav--hero:not(.is-scrolled) {
+  --logo-hero: #edce8b;
+  background: linear-gradient(#051c18e8,#051c1877);
+  border-bottom: 1px solid #eacd884a;
+}
+.nav.nav--hero .logo {font-size:1.45rem;gap:.4rem}
+.nav.nav--hero .logo-mark {height:48px;width:62px}
+.nav.nav--hero .nav-links a {color:#fffaf0}
+.nav.nav--hero:not(.is-scrolled) .nav-links a.nav-link--login {color:#f3d693}
+.nav.nav--hero .nav-links a:hover {text-decoration:underline;text-underline-offset:.4em}
+
+.club-front {--champagne:#efd398;--bronze:#795923}
+.club-front .hero-cinematic {background:#09251e}
+.club-front .hero-cinematic-overlay {
+  background:linear-gradient(90deg,#061e19ed,#071e19a3 44%,#08171311 90%),
+    linear-gradient(0deg,#061813af,transparent 42%);
+}
+.club-front .hero-cinematic-eyebrow {color:var(--champagne);letter-spacing:.22em}
+.club-front .hero-cinematic-eyebrow::before {background:var(--champagne)}
+.club-front .hero-cinematic-copy {max-width:50rem}
+.club-front .hero-cinematic-title {
+  max-width:none;
+  font-size:clamp(2rem,6.15vw,5.1rem);
+  line-height:1.08;
+}
+.club-front .hero-cinematic-title em {display:block;font-weight:400;color:var(--champagne)}
+.club-front .hero-cinematic-desc {color:#fffaf2;font-size:clamp(1rem,1.4vw,1.22rem);font-weight:400}
+.club-front .hero-cinematic-note,.club-front .btn-hero--ghost {color:#fff5df}
+.club-front .btn-hero--primary {
+  background:linear-gradient(115deg,#f3dba6,#d8b36e);
+  border:1px solid #ffe6b2;
+  color:#102e24;
+  border-radius:3px;
+  min-height:3.25rem;
+}
+.club-front .btn-hero--primary:hover {background:#fff0cb}
+.club-views {display:flex;gap:.65rem;justify-content:flex-end;margin-top:1.5rem}
+.club-views button {padding:3px;border:1px solid #ffffff70;background:#0c211bdd;cursor:pointer;border-radius:4px}
+.club-views img {display:block;width:clamp(3.6rem,6vw,5rem);height:clamp(2.5rem,4vw,3.4rem);object-fit:cover}
+.club-views button[aria-pressed=true] {border-color:var(--champagne);box-shadow:0 0 0 1px var(--champagne)}
+.club-views button:hover,.club-front .hero-cinematic :focus-visible {outline:2px solid white;outline-offset:4px}
+
+.club-front .et-public-demo {background:linear-gradient(#faf7ef,#f3efe4);border-top:3px solid #cfaf72}
+.club-front :is(.et-public-demo,.modern-golfer,.membership-works) .section-eyebrow {color:var(--bronze)}
+.club-front .et-public-demo .et-demo-stage {border-radius:5px;border-color:#cbb68c;box-shadow:0 16px 42px #2a271114}
+.club-front .et-demo-paper {outline:1px solid #c7ac725e;outline-offset:-10px}
+.club-front .modern-golfer {background:#fffcf5;padding-block:clamp(3rem,7vw,7rem)}
+.club-story {display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}
+.club-story .modern-golfer-intro {margin:0;text-align:left}
+.club-story h2 {font:400 clamp(2.5rem,4.4vw,4.6rem)/1.03 var(--serif);letter-spacing:-.04em;color:#143b30;margin:1.2rem 0}
+.club-story .modern-golfer-lead {font:400 clamp(1.25rem,1.8vw,1.65rem)/1.4 var(--serif);color:#234237}
+.club-story .modern-golfer-copy {font-size:1rem;color:#45564d}
+.club-portraits {position:relative;padding:0 10% 10% 0}
+.club-portraits img {display:block;object-fit:cover;width:100%;aspect-ratio:1.16}
+.club-portraits img+img {position:absolute;right:0;bottom:0;width:37%;aspect-ratio:1;border:6px solid #fffcf5;outline:1px solid #c4a36a}
+.club-front .standards--dark {background:linear-gradient(120deg,#143d31,#071f1a);border-block:1px solid #c5ab74}
+.club-front .standards--dark :is(.section-eyebrow,h2) {color:var(--champagne)}
+.club-front .membership-works-step-num {color:var(--bronze)}
+.club-front .request-panel {border-top:3px solid #bd9956}
+@media(max-width:800px){
+  .club-story {grid-template-columns:minmax(0,1fr);gap:2rem}
+  .club-front .hero-cinematic-overlay {background:linear-gradient(#04191366,#041913ba 34%,#041913cf)}
+  .club-front .hero-cinematic-title {font-size:clamp(1.85rem,8.45vw,4rem)}
+  .club-front .hero-cinematic-eyebrow {letter-spacing:.14em;font-size:.65rem}
+  .club-views {justify-content:center}
+}
+
+/* Public membership guide */
+.club-snapshot {background:#0b2c23;color:#fffaf0;border-top:1px solid #bd9956}
+.club-snapshot .layout {display:grid;grid-template-columns:1.15fr 1.3fr 1fr .8fr;align-items:center;gap:1.5rem;padding-block:2rem}
+.club-snapshot p {margin:0;font:italic 1.6rem/1.2 var(--serif);color:inherit}
+.club-snapshot small {display:block;margin-top:.45rem;font:500 .7rem var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--champagne)}
+.club-snapshot span {font:400 .92rem/1.5 var(--sans)}
+.club-snapshot strong {display:block;color:var(--champagne);font:400 2.4rem/1 var(--serif)}
+.club-guide {scroll-margin-top:var(--nav-h);background:#faf8f1;color:#143b30;padding-block:clamp(3rem,6vw,6rem);border-block:1px solid #ddcfb3}
+.club-guide .section-eyebrow {color:var(--bronze)}
+.club-guide h2 {font:400 clamp(2.25rem,4vw,4rem)/1.06 var(--serif);letter-spacing:-.035em;color:inherit;margin:1rem 0 1.75rem}
+.club-benefits {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2rem 3rem;margin:2.5rem 0 1rem}
+.club-benefits div {border-top:1px solid #ba9959;padding-top:1.25rem}
+.club-benefits dt {font:400 1.65rem/1.2 var(--serif)}
+.club-benefits dd,.club-faq details p {font:400 1rem/1.65 var(--sans);color:#43564b;margin:.55rem 0 0}
+.club-guide a,.club-front .club-benefit-link {display:inline-block;margin:1rem 1.5rem 0 0;padding-block:.7rem;color:#15523d;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#aa8a49;overflow-wrap:anywhere;max-width:100%}
+.club-faq .layout {display:grid;grid-template-columns:2fr 3fr;gap:5%}
+.club-faq details {border-bottom:1px solid #cecab8}
+.club-faq summary {cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:1rem;font:400 1.3rem/1.35 var(--serif);padding-block:1.1rem}
+.club-faq summary::-webkit-details-marker {display:none}
+.club-faq summary::after {content:"+";color:var(--bronze)}
+.club-faq details[open] summary::after {content:"−"}
+.club-faq details p {margin:0 0 1.3rem}
+.club-guide :focus-visible {outline:2px solid #735521;outline-offset:4px}
+.club-download {display:inline-block;margin-top:1rem}
+@media(max-width:900px){
+  .club-benefits {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .club-snapshot .layout {grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:1rem}
+  .club-snapshot p {grid-column:1/-1}
+  .club-faq .layout {grid-template-columns:minmax(0,1fr);gap:0}
+}
+@media(max-width:560px){
+  .club-benefits {grid-template-columns:minmax(0,1fr);gap:1.3rem}
+  .club-snapshot .layout {grid-template-columns:1fr}
+  .club-snapshot strong {display:inline-block;min-width:3rem;font-size:1.6rem;vertical-align:middle}
+  .club-snapshot span {display:flex;align-items:center}
+}
+
+.club-dues {margin:1.35rem 0 .75rem;font:500 1rem/1.5 var(--sans);color:#214636}
+.club-dues strong {display:inline-block;font:400 2.15rem/1 var(--serif);margin-right:.25rem;vertical-align:middle}

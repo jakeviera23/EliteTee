@@ -1,4 +1,4 @@
-import type { DiscoverFeaturedSection } from "../../../lib/discoverDirectory";
+import { buildMatchReasons, type DiscoverFeaturedSection } from "../../../lib/discoverDirectory";
 import type { MemberRelationshipContext } from "../../../lib/memberRelationships";
 import type { MemberProfileRecord } from "../../../types/memberProfileRecord";
 import { DiscoverDirectoryCard } from "./DiscoverDirectoryCard";
@@ -8,8 +8,6 @@ type DiscoverFeaturedSectionsProps = {
   viewer: MemberProfileRecord | null;
   relationshipContext?: MemberRelationshipContext | null;
   onViewProfile: (member: MemberProfileRecord) => void;
-  onRequestIntroduction?: (member: MemberProfileRecord) => void;
-  onRespondToIntroduction?: (requestId: string) => void;
   onMessageMember?: (member: MemberProfileRecord) => void;
   onViewAllMembers?: () => void;
 };
@@ -19,8 +17,6 @@ export function DiscoverFeaturedSections({
   viewer,
   relationshipContext = null,
   onViewProfile,
-  onRequestIntroduction,
-  onRespondToIntroduction,
   onMessageMember,
   onViewAllMembers,
 }: DiscoverFeaturedSectionsProps) {
@@ -58,11 +54,12 @@ export function DiscoverFeaturedSections({
               <li key={member.id}>
                 <DiscoverDirectoryCard
                   member={member}
+                  matchReasonsOverride={section.id === "suggested"
+                    ? buildMatchReasons(viewer, member).filter(reason => !reason.startsWith("Traveling to"))
+                    : undefined}
                   viewer={viewer}
                   relationshipContext={relationshipContext}
                   onViewProfile={onViewProfile}
-                  onRequestIntroduction={onRequestIntroduction}
-                  onRespondToIntroduction={onRespondToIntroduction}
                   onMessageMember={onMessageMember}
                 />
               </li>

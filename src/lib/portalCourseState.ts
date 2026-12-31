@@ -43,13 +43,25 @@ export async function ensureBucketListHydrated() {
   await bucketListHydrationPromise;
 }
 
-export async function toggleBucketListCourse(courseId: string): Promise<BucketListToggleResult> {
+// Saves replace the complete list. Serialize rapid taps on different directory cards.
+let pendingSave = Promise.resolve();
+export function toggleBucketListCourse(courseId: string): Promise<BucketListToggleResult> {
+  const task = pendingSave.then(() => saveToggle(courseId)).catch(() => ({
+    isOnBucketList: isCourseOnBucketList(courseId),
+    error: new Error("Could not save this course. Please try again."),
+  }));
+  pendingSave = task.then(() => undefined);
+  return task;
+}
+
+async function saveToggle(courseId: string): Promise<BucketListToggleResult> {
   const normalizedCourseId = courseId.trim();
   if (!normalizedCourseId) {
     return { isOnBucketList: false, error: new Error("Course id is required.") };
   }
 
   await ensureBucketListHydrated();
+  if (!bucketListHydrated) throw new Error("Bucket list unavailable");
 
   const current = getBucketListCourseIds();
   const wasOnBucketList = current.includes(normalizedCourseId);

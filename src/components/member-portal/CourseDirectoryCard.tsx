@@ -1,3 +1,4 @@
+import { BucketListToggleButton } from "./BucketListToggleButton";
 import {
   COMMUNITY_ADDED_COURSE_LABEL,
   shouldShowCommunityAddedBadge,
@@ -29,10 +30,10 @@ export function CourseDirectoryCard({ course, onOpen, isOnBucketList = false }: 
   const showCommunityBadge = shouldShowCommunityAddedBadge(course);
   const classificationPills = buildCourseClassificationPills(course);
   const activitySummary = buildCourseCardActivitySummary({
-    avgRating: course.avg_rating,
+    avgRating: null,
     roundCount,
     memberCount: course.member_count ?? 0,
-    recommendPct: course.recommend_pct,
+    recommendPct: roundCount > 1 ? course.recommend_pct : null,
   });
 
   return (
@@ -54,11 +55,8 @@ export function CourseDirectoryCard({ course, onOpen, isOnBucketList = false }: 
             {ratingDisplay}
           </span>
         ) : null}
-        {isOnBucketList ? (
-          <span className="et-course-card-bucket" aria-label="On your bucket list">
-            Bucket list
-          </span>
-        ) : null}
+        <BucketListToggleButton courseId={course.id} compactName={course.name}
+          className={"et-lib-bookmark" + (isOnBucketList ? " et-lib-marked" : "")} />
       </div>
 
       <div className="et-course-card-body">
@@ -89,9 +87,10 @@ export function CourseDirectoryCard({ course, onOpen, isOnBucketList = false }: 
         <button
           type="button"
           className="et-btn et-btn--secondary et-course-card-cta"
+          aria-label={"View " + course.name}
           onClick={() => onOpen(course.slug)}
         >
-          View Course
+          View course <span aria-hidden="true">→</span>
         </button>
       </div>
     </article>

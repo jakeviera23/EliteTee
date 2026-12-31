@@ -57,7 +57,7 @@ export const DEFAULT_DISCOVER_FILTERS: DiscoverFilters = {
 export const DISCOVER_SORT_LABELS: Record<DiscoverSortOption, string> = {
   "most-relevant": "Most Relevant",
   "recently-joined": "Recently Joined",
-  "most-active": "Most Active",
+  "most-active": "Recently Updated",
   "founding-members": "Founding Members",
   alphabetical: "A–Z",
 };
@@ -77,6 +77,22 @@ function uniqueSorted(values: string[]): string[] {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort(compareStrings);
 }
 
+const stateNames = new Map(
+  "AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming"
+    .split("|")
+    .map((entry) => [entry.slice(0, 2), entry.slice(3)] as const),
+);
+
+function stateName(value: string) {
+  const trimmed = value.trim();
+  return stateNames.get(trimmed.toUpperCase()) ??
+    [...stateNames.values()].find((name) => normalizeText(name) === normalizeText(trimmed));
+}
+
+function regionLabel(value: string) {
+  return stateName(value) ?? value.trim();
+}
+
 export function parseBasedInParts(basedIn: string): { city: string; region: string; country: string } {
   const parts = basedIn
     .split(",")
@@ -88,16 +104,20 @@ export function parseBasedInParts(basedIn: string): { city: string; region: stri
   }
 
   if (parts.length === 1) {
+    const state = stateName(parts[0] ?? "");
+    if (state) return { city: "", region: state, country: "" };
     return { city: parts[0] ?? "", region: "", country: "" };
   }
 
   if (parts.length === 2) {
-    return { city: parts[0] ?? "", region: parts[1] ?? "", country: "" };
+    return { city: parts[0] ?? "", region: regionLabel(parts[1] ?? ""), country: "" };
   }
 
   return {
     city: parts[0] ?? "",
-    region: parts[parts.length - 2] ?? "",
+    region: /^(usa|us|united states( of america)?)$/i.test(parts[parts.length - 1] ?? "")
+      ? regionLabel(parts[parts.length - 2] ?? "")
+      : parts[parts.length - 2] ?? "",
     country: parts[parts.length - 1] ?? "",
   };
 }
@@ -123,7 +143,7 @@ export function extractDiscoverFilterOptions(members: MemberProfileRecord[]): Di
 
     golfInterests.push(...member.golf_interests);
     businessInterests.push(...member.business_interests);
-    regions.push(...member.regions);
+    regions.push(...member.regions.map(regionLabel));
 
     const parsed = parseBasedInParts(member.based_in);
     if (parsed.city) cities.push(parsed.city);
@@ -192,8 +212,8 @@ export function filterDiscoverMembers(
     }
     if (
       filters.region &&
-      normalizeText(basedInParts.region) !== normalizeText(filters.region) &&
-      !member.regions.some((region) => normalizeText(region) === normalizeText(filters.region))
+      normalizeText(basedInParts.region) !== normalizeText(regionLabel(filters.region)) &&
+      !member.regions.some((region) => normalizeText(regionLabel(region)) === normalizeText(regionLabel(filters.region)))
     ) {
       return false;
     }
@@ -476,9 +496,12 @@ export function buildDiscoverGeoGroups(members: MemberProfileRecord[]): Discover
   for (const member of members) {
     const parsed = parseBasedInParts(member.based_in);
     addGroup("city", parsed.city, "City");
-    addGroup("region", parsed.region, "Region");
+    const seenRegions = new Set<string>();
     addGroup("country", parsed.country, "Country");
-    for (const region of member.regions) {
+    for (const region of [parsed.region, ...member.regions.map(regionLabel)]) {
+      const key = normalizeText(region);
+      if (seenRegions.has(key)) continue;
+      seenRegions.add(key);
       addGroup("region", region, "Region");
     }
     addGroup("travelDestination", member.traveling_to, "Travel");
@@ -496,9 +519,9 @@ export function formatMemberActivitySummary(updatedAt: string): string | null {
 
   const daysAgo = Math.floor((Date.now() - parsed) / (1000 * 60 * 60 * 24));
   if (daysAgo < 0) return null;
-  if (daysAgo === 0) return "Active today";
-  if (daysAgo === 1) return "Active yesterday";
-  if (daysAgo <= 30) return `Active ${daysAgo} days ago`;
+  if (daysAgo === 0) return "Profile updated today";
+  if (daysAgo === 1) return "Profile updated yesterday";
+  if (daysAgo <= 30) return `Profile updated ${daysAgo} days ago`;
   if (daysAgo <= 90) {
     return `Updated ${new Date(parsed).toLocaleDateString(undefined, {
       month: "short",

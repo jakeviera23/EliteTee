@@ -1,101 +1,84 @@
-const previewCards = [
+import { useState } from "react";
+import "./membership-preview.css";
+
+const scenarios = [
   {
-    id: "feed",
-    sectionId: "feed-preview",
-    title: "Feed",
-    description:
-      "Share rounds, request introductions, and see where members are playing.",
-    src: "/assets/homepage/feed.png",
-    alt: "EliteTee Feed — member rounds, introductions, and activity",
-    width: 1024,
-    height: 682,
+    label: "Find a game",
+    title: "Your Saturday fourball.",
+    text: "You’ve just moved to West Palm Beach. A group needs one more for an early tee time. You send a message, walk 18 and make plans for next Saturday.",
+    image: "/images/saturday-walk.webp",
+    kicker: "Game request",
+    name: "West Palm Beach",
+    rows: ["Saturday morning · 18 holes", "Three players looking for a fourth", "Prefer an early start and a walking round."],
+    action: "Preview a reply",
+    sample: "Just moved here and I love an early walk. Is that spot still open?"
   },
   {
-    id: "courses",
-    title: "Courses",
-    description:
-      "Explore a curated course library through trusted member reviews, ratings, and firsthand experiences.",
-    src: "/assets/homepage/courses.png",
-    alt: "EliteTee Courses — curated course library and member experiences",
-    width: 1024,
-    height: 731,
+    label: "Plan a trip",
+    title: "Two golf days in Scotland.",
+    text: "Give Ask EliteTee a destination and a preference. Choose from the courses it finds, change the order and add tentative dates to your calendar.",
+    image: "/images/courses/st-andrews.png",
+    kicker: "Trip planner",
+    name: "Fife, Scotland",
+    rows: ["Two days · Links golf", "Day 1 · St Andrews, New Course", "Day 2 · Crail, Balcomie Links"],
+    action: "Preview a question",
+    sample: "Which links courses in Fife have members reviewed? I’m looking for two rounds near St Andrews."
   },
   {
-    id: "discover",
-    sectionId: "discover-preview",
-    title: "Discover",
-    description:
-      "Find members by club, location, destination, interests, and travel plans.",
-    src: "/assets/homepage/discover.png",
-    alt: "EliteTee Discover — search members by club, location, and interests",
-    width: 1024,
-    height: 731,
+    label: "Choose a course",
+    title: "What’s worth the drive?",
+    text: "Explore the course map, read firsthand notes where available and save a shortlist. Ask someone who’s played there what they’d do differently.",
+    image: "/images/elitetee-coast-aerial.png",
+    kicker: "Course research",
+    name: "Mornington Peninsula, Australia",
+    rows: ["Compare · Links courses", "Check · Member photos and reviews", "Save · Add favorites to your bucket list"],
+    action: "Preview a message",
+    sample: "I’m visiting Melbourne from Stockholm in March. If you had one day on the Mornington Peninsula, which course would you play again?"
   },
   {
-    id: "messages",
-    title: "Messages",
-    description:
-      "Continue private conversations around rounds, travel, introductions, and shared golf interests.",
-    src: "/assets/homepage/messages.png",
-    alt: "EliteTee Messages — private member conversations",
-    width: 1024,
-    height: 682,
-  },
-  {
-    id: "introductions",
-    title: "Introductions",
-    description:
-      "Request thoughtful introductions to members you may want to know through shared golf interests.",
-    src: "/assets/homepage/introductions.png",
-    alt: "EliteTee Introductions — member introduction requests",
-    width: 1024,
-    height: 819,
-  },
+    label: "Beyond the round",
+    title: "A round leads to a project.",
+    text: "Over 18 holes, you learn what someone does and how they approach a challenge. When there’s a fit, a conversation can lead to a referral, a paid project or a business partnership.",
+    image: "/images/elitetee-clubhouse-sunset.png",
+    kicker: "After the round",
+    name: "A charity outing",
+    rows: ["On the course · Meet a photographer", "Over lunch · Talk about your fundraiser", "Afterward · Ask about rates and availability"],
+    action: "Preview a follow-up",
+    sample: "Great playing with you Saturday. We’re looking for a photographer for our May outing. Would you be open to sending over your portfolio and rates?"
+  }
 ];
 
 export function PortalProductPreview() {
+  const [selected, select] = useState(0);
+  const [expanded, expand] = useState(false);
+  const item = scenarios[selected]!;
   return (
-    <section
-      id="feed-preview"
-      className="section section--lined section--compact portal-product-preview"
-      aria-labelledby="portal-preview-heading"
-    >
+    <section id="society" className="et-public-demo" aria-labelledby="example-title">
       <div className="layout">
-        <header className="section-intro section-intro--compact">
-          <p className="section-eyebrow">Early community</p>
-          <h2 id="portal-preview-heading">Inside EliteTee</h2>
-          <p className="section-lead">
-            A curated golf community for serious golfers to share rounds, discover courses, and
-            build trusted relationships through the game.
-          </p>
-          <p className="section-note">
-            A private golf network built around trusted experience, meaningful connections, and the
-            game.
-          </p>
-        </header>
-
-        <ul className="portal-product-preview-grid">
-          {previewCards.map((card) => (
-            <li key={card.id} id={card.sectionId}>
-              <article className="portal-product-preview-card">
-                <div className="portal-product-preview-media">
-                  <img
-                    src={card.src}
-                    alt={card.alt}
-                    width={card.width}
-                    height={card.height}
-                    loading="lazy"
-                    decoding="async"
-                    sizes="(min-width: 1024px) 360px, (min-width: 640px) 45vw, 92vw"
-                  />
-                  <span className="portal-product-preview-label">{card.title}</span>
-                </div>
-                <h3>{card.title}</h3>
-                <p>{card.description}</p>
-              </article>
-            </li>
-          ))}
-        </ul>
+        <p className="section-eyebrow">Inside EliteTee</p>
+        <h2 id="example-title">Where can a round take you?</h2>
+        <div className="et-demo-switch" role="group" aria-label="Membership examples">
+          {scenarios.map((example,index) =>
+            <button key={example.label} type="button" aria-pressed={selected===index}
+              onClick={()=>{select(index);expand(false);}}>{example.label}</button>)}
+        </div>
+        <div id="feed-preview" className="et-demo-stage" aria-live="polite">
+          <div className="et-demo-scene" style={{backgroundImage:'linear-gradient(0deg,#071e19fa,#071e1999 62%,#071e1914),url("'+item.image+'")'}}>
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+          </div>
+          <div id="discover-preview" className="et-demo-paper">
+            <small>Example · {item.kicker}</small>
+            <h3>{item.name}</h3>
+            <ul>{item.rows.map(row=><li key={row}>{row}</li>)}</ul>
+            <button type="button" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
+              {expanded ? "Close example" : item.action} {expanded ? "−" : "+"}
+            </button>
+            {expanded && <blockquote>“{item.sample}”</blockquote>}
+          </div>
+        </div>
+        <p className="et-demo-note">Illustrative scenarios. The “Find a game” image is AI-generated. Member activity varies by location. Confirm fees, guest policies and tee times with each course.</p>
+        <a href="#apply" className="et-demo-apply">Apply for membership →</a>
       </div>
     </section>
   );

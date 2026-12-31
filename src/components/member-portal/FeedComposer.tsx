@@ -6,7 +6,6 @@ import {
   composerPostTypePlaceholders,
   composerPostTypePrimaryOrder,
   composerPostTypeMoreOrder,
-  earlyStageCopy,
 } from "../../data/portalSocial";
 import { COURSE_RATING_MAX, validateCourseRating } from "../../lib/courseRating";
 import { getFeedComposerValidation } from "../../lib/feedComposerValidation";
@@ -300,7 +299,7 @@ export function FeedComposer({ author, onPosted, id }: FeedComposerProps) {
             className="feed-composer-trigger"
             onClick={() => setExpanded(true)}
           >
-            {earlyStageCopy.composerCollapsedPlaceholder}
+            Share an update with the club…
           </button>
         )}
         {!expanded ? (
@@ -322,6 +321,25 @@ export function FeedComposer({ author, onPosted, id }: FeedComposerProps) {
           </button>
         ) : null}
       </div>
+
+      {!expanded && (
+        <div className="et-round-shortcuts" role="group" aria-label="Start a post">
+          {(["looking-for-game", "traveling", "round-review"] as const).map((kind, index) => (
+            <button key={kind} data-game-request={kind === "looking-for-game" ? "true" : undefined} type="button" onClick={() => {
+              selectType(kind);
+              setExpanded(true);
+              requestAnimationFrame(() => {
+                if (id) document.getElementById(id)?.querySelector<HTMLElement>(
+                  ".feed-composer-expand input, .feed-composer-expand textarea",
+                )?.focus();
+              });
+            }}>
+              {["Find playing partners", "Plan a trip", "Share a round"][index]}
+              <span aria-hidden="true"> ↗</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {expanded ? (
         <div className="feed-composer-expand">

@@ -219,6 +219,7 @@ export function memberFeedPostToFeedPost(
     likes: 0,
     comments: 0,
     timestamp: formatFeedTimestamp(row.created_at),
+    composerPostType: composerType,
     requestLabel: badge,
     details: parsed.details,
     rating: parsed.rating,

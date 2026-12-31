@@ -950,6 +950,7 @@ async function fetchPortalApprovedMemberRows() {
       .from("member_profiles")
       .select(select)
       .eq("portal_access_enabled", true)
+      .eq("directory_visible", true)
       .order("full_name", { ascending: true });
 
     if (!result.error) {

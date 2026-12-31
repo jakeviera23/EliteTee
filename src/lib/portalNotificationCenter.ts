@@ -68,9 +68,9 @@ export type PortalNotificationItem = {
 
 const TYPE_LABELS: Record<PortalNotificationKind, string> = {
   unread_message: "Message",
-  introduction_pending: "Introduction request",
-  introduction_accepted: "Introduction accepted",
-  introduction_declined: "Introduction declined",
+  introduction_pending: "Earlier request",
+  introduction_accepted: "Request accepted",
+  introduction_declined: "Request declined",
   feed_like: "Like",
 };
 
@@ -511,7 +511,7 @@ export function groupPortalNotifications(
   if (introductions.length > 0) {
     sections.push({
       id: "introductions",
-      label: "Introductions",
+      label: "Earlier requests",
       showHeader: false,
       items: introductions,
     });

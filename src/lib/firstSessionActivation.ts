@@ -6,7 +6,7 @@ export const FIRST_SESSION_DISMISS_KEY = "elitetee:first-session-getting-started
 export type FirstSessionActionId =
   | "complete-profile"
   | "discover"
-  | "request-introduction"
+  | "messages"
   | "share-experience"
   | "invite-golfer";
 
@@ -28,9 +28,9 @@ export const FIRST_SESSION_ACTIONS: FirstSessionAction[] = [
     description: "Browse members by club, location, interests, and travel.",
   },
   {
-    id: "request-introduction",
-    title: "Request an introduction",
-    description: "Start a private connection from Discover or a member profile.",
+    id: "messages",
+    title: "Message a golfer",
+    description: "Choose New Conversation to invite someone to play.",
   },
   {
     id: "share-experience",

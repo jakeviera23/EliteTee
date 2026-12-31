@@ -9,6 +9,7 @@ import { usePortalToast } from "./PortalToastProvider";
 
 type BucketListToggleButtonProps = {
   courseId: string;
+  compactName?: string;
   className?: string;
   variant?: "portal-outline" | "et-secondary";
   onToggled?: (isOnBucketList: boolean) => void;
@@ -24,6 +25,7 @@ function buildButtonClassName(variant: BucketListToggleButtonProps["variant"], i
 
 export function BucketListToggleButton({
   courseId,
+  compactName,
   className,
   variant = "portal-outline",
   onToggled,
@@ -85,11 +87,17 @@ export function BucketListToggleButton({
       type="button"
       className={[buildButtonClassName(variant, isOnBucketList), className].filter(Boolean).join(" ")}
       onClick={() => void handleClick()}
+      aria-label={compactName ? label + " · " + compactName : undefined}
+      title={compactName ? label : undefined}
       aria-pressed={isOnBucketList}
       aria-busy={isLoading}
       disabled={isLoading}
     >
-      {label}
+      {compactName ? (
+        <svg width="19" height="22" viewBox="0 0 20 24" aria-hidden="true" fill={isOnBucketList ? "currentColor" : "none"}>
+          <path d="M3 3Q3 2 4 2H16Q17 2 17 3V21L10 16L3 21Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/>
+        </svg>
+      ) : label}
     </button>
   );
 }

@@ -40,68 +40,42 @@ export const platformFeatures: PlatformFeature[] = [
     id: "community",
     title: "Connect With Serious Golfers",
     description:
-      "Request introductions, build relationships, and message golfers who share your standards for the game.",
+      "Find golfers by club, destination or interest and message them directly.",
   },
   {
     id: "network",
-    title: "Build Trusted Relationships",
+    title: "Beyond the Round",
     description:
-      "Create meaningful connections through golf, travel, and shared experiences — quality over volume.",
+      "Get to know your playing partners. A shared interest in golf can grow into a friendship, a professional referral or a business partnership.",
   },
 ];
 
 export const modernGolfer = {
-  title: "Quality Over Scale",
-  lead: "EliteTee is not trying to be the biggest golf community. It is trying to be the highest-quality one.",
-  description:
-    "A curated home for serious golfers to share rounds, discover courses, and build trusted relationships — without the noise of mainstream social media.",
+  title: "Beyond the scorecard",
+  lead: "EliteTee founder Jake Viera spent years caddying in Florida and the Hamptons. He built EliteTee for the conversations between shots.",
+  description: "You might leave the 18th green with a regular Sunday game, a mentor in your field or someone you’d hire for your next project. Start with golf and let the relationship grow at its own pace.",
 };
 
 export const membershipWorksLead =
-  "EliteTee is an early-stage curated community. Membership is selective to protect quality, trust, and a golf-first experience for serious golfers.";
+  "We review every application. Tell us where you play and what kind of golf you’re looking for.";
 
 export const membershipWorksSteps: MembershipWorksStep[] = [
-  {
-    step: "01",
-    title: "Request Membership",
-    description:
-      "Tell us where you play, what you love about golf, and why you want to join EliteTee.",
-  },
-  {
-    step: "02",
-    title: "Thoughtful Review",
-    description:
-      "Applications are reviewed to keep the community curated, golf-focused, and welcoming to serious golfers.",
-  },
-  {
-    step: "03",
-    title: "Join the Community",
-    description:
-      "Approved members can access EliteTee on the web and the iPhone app, currently in private beta — then share rounds, discover courses, and connect with trusted golfers.",
-  },
-  {
-    step: "04",
-    title: "Share & Discover",
-    description:
-      "Post your rounds and travel, explore courses through shared experiences, and see golf journeys as members join.",
-  },
-  {
-    step: "05",
-    title: "Connect Through Golf",
-    description:
-      "Build relationships through introductions and messages — connection through the game.",
-  },
+  {step:"01", title:"Apply", description:"Tell us about a course you know well or a place you’d like to play."},
+  {step:"02", title:"Membership review", description:"We review your application and contact you by email about next steps."},
+  {step:"03", title:"Set up your profile", description:"Once approved, add your home area, golf interests and upcoming destinations."},
+  {step:"04", title:"Pick a round", description:"Search the game board or use Ask EliteTee to shortlist courses for your next trip."},
+  {step:"05", title:"Reach out", description:"Send a member a specific question or propose a date to play."},
 ];
 
 export const publicEarlyStageCopy = {
-  earlyCommunity: "Early community",
+  earlyCommunity: "Private membership",
   memberAccessSoon: "Private member portal",
   applicationsReviewed: "Applications reviewed thoughtfully",
-  iphonePrivateBeta: "Also available on iPhone — private beta",
+  iphonePrivateBeta: "Web access for approved members",
   approvedAccessChannels:
-    "Approved members can access EliteTee on the web and the iPhone app, currently in private beta.",
+    "Membership is by approval. Applicants must be 18 or older.",
   activityGrows:
-    "A private golf network built around trusted experience, meaningful connections, and the game.",
+    "Club policies always apply. Membership does not guarantee private course access or tee times.",
 } as const;
 
 export const featureHeroes: FeatureHero[] = [
@@ -130,14 +104,12 @@ export const memberStandards: string[] = [
   "Share golf experiences in good faith — rounds, travel, courses, and the culture of the game.",
   "Treat fellow members with the courtesy expected on and off the course.",
   "Optional verification supports trust within a curated community of serious golfers.",
-  "Connect through introductions and shared golf experiences.",
+  "Ask before discussing business or sharing contact details. Respect a member’s decision to decline an invitation.",
 ];
 
 export const navLinks = [
-  { href: "#society", label: "Society" },
-  { href: "#feed-preview", label: "Feed" },
-  { href: "#discover-preview", label: "Discover" },
-  { href: "#community", label: "Community" },
+  { href: "#society", label: "Inside EliteTee" },
+  { href: "#community", label: "Standards" },
   { href: "#membership", label: "Membership" },
   { href: "/login", label: "Sign In", className: "nav-link--login" },
 ];
