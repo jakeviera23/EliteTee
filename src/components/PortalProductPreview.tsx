@@ -6,7 +6,7 @@ const scenarios = [
     label: "Find a game",
     title: "One spot left on Saturday?",
     text: "Share your course, date and open spot with the club. Members can message you directly to work out the details.",
-    image: "/images/hero-swing.jpg",
+    image: "/images/elitetee-hero-swing-ocean.png",
     kicker: "Game request",
     name: "West Palm Beach",
     rows: ["Saturday morning · 18 holes", "Three players looking for a fourth", "Prefer an early start and a walking round."],
@@ -28,23 +28,12 @@ const scenarios = [
     label: "Choose a course",
     title: "What’s worth the drive?",
     text: "Explore the course map, read firsthand notes where available and save a shortlist. Ask someone who’s played there what they’d do differently.",
-    image: "/images/hero-aerial.jpg",
+    image: "/images/elitetee-coast-aerial.png",
     kicker: "Course research",
     name: "Oregon coast",
     rows: ["Compare · Links courses", "Check · Member photos and reviews", "Save · Add favorites to your bucket list"],
     action: "Preview a message",
     sample: "If you had just one afternoon on the Oregon coast, which course would you play again?"
-  },
-  {
-    label: "Beyond the round",
-    title: "A round leads to a project.",
-    text: "Over 18 holes, you learn what someone does and how they approach a challenge. When there’s a fit, a conversation can lead to a referral, a paid project or a business partnership.",
-    image: "/images/elitetee-clubhouse-sunset.png",
-    kicker: "After the round",
-    name: "A charity outing",
-    rows: ["On the course · Meet a photographer", "Over lunch · Talk about your fundraiser", "Afterward · Ask about rates and availability"],
-    action: "Preview a follow-up",
-    sample: "Great playing with you Saturday. We’re looking for a photographer for our May outing. Would you be open to sending over your portfolio and rates?"
   }
 ];
 
@@ -56,14 +45,14 @@ export function PortalProductPreview() {
     <section id="society" className="et-public-demo" aria-labelledby="example-title">
       <div className="layout">
         <p className="section-eyebrow">Inside EliteTee</p>
-        <h2 id="example-title">Where can a round take you?</h2>
+        <h2 id="example-title">What would you like to play?</h2>
         <div className="et-demo-switch" role="group" aria-label="Membership examples">
           {scenarios.map((example,index) =>
             <button key={example.label} type="button" aria-pressed={selected===index}
               onClick={()=>{select(index);expand(false);}}>{example.label}</button>)}
         </div>
         <div id="feed-preview" className="et-demo-stage" aria-live="polite">
-          <div className="et-demo-scene" style={{backgroundImage:'linear-gradient(0deg,#071e19ef,#071e1911 95%),url("'+item.image+'")'}}>
+          <div className="et-demo-scene" style={{backgroundImage:'linear-gradient(0deg,#071e19fa,#071e1999 62%,#071e1914),url("'+item.image+'")'}}>
             <h3>{item.title}</h3>
             <p>{item.text}</p>
           </div>

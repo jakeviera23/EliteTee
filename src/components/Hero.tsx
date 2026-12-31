@@ -1,7 +1,13 @@
 import { Link } from "react-router-dom";
-import type { MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { photos } from "../assets/photos";
 
+
+const views = [
+  { label: "The coast", src: photos.heroCoastal },
+  { label: "The fairway", src: photos.coastAerial },
+  { label: "The clubhouse", src: photos.clubhouseEveningLuxury },
+];
 
 function scrollToApply(event: MouseEvent<HTMLAnchorElement>) {
   if (window.location.pathname !== "/") return;
@@ -15,12 +21,13 @@ function scrollToApply(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 export function Hero() {
+  const [view, setView] = useState(views[0]!);
   return (
     <section className="hero-cinematic" aria-labelledby="hero-heading">
       <img
         className="hero-cinematic-bg"
-        src={photos.heroCoastal}
-        alt="Golfer on a coastal fairway overlooking the ocean"
+        src={view.src}
+        alt=""
         loading="eager"
         decoding="async"
         fetchPriority="high"
@@ -31,7 +38,7 @@ export function Hero() {
         <div className="hero-cinematic-copy">
           <p className="hero-cinematic-eyebrow">Private golf membership</p>
           <h1 id="hero-heading" className="hero-cinematic-title">
-            Find your next group. Plan your next round.
+            Find your next group. <em>Plan your next round.</em>
           </h1>
           <p className="hero-cinematic-desc">
             Meet golfers where you play, compare courses through member reviews, and build a golf trip around your dates.
@@ -45,6 +52,14 @@ export function Hero() {
           <p className="hero-cinematic-note">
             Already a member? <Link to="/login" style={{color:"inherit",textDecoration:"underline"}}>Sign in</Link>
           </p>
+        </div>
+        <div className="club-views" role="group" aria-label="Choose a golf photograph">
+          {views.map((scene) => (
+            <button key={scene.src} type="button" aria-pressed={view === scene}
+              onClick={() => setView(scene)} aria-label={scene.label}>
+              <img src={scene.src} alt="" width="72" height="48" decoding="async" fetchPriority="low" />
+            </button>
+          ))}
         </div>
       </div>
     </section>

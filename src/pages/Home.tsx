@@ -1,3 +1,4 @@
+import "./club-front.css";
 import { Navbar } from "../components/Navbar";
 import { EditorialSpread } from "../components/EditorialSpread";
 import { HowMembershipWorks } from "../components/HowMembershipWorks";
@@ -9,7 +10,7 @@ export function Home() {
   return (
     <>
       <Navbar />
-      <main>
+      <main className="club-front">
         <EditorialSpread />
         <MemberStandards />
         <HowMembershipWorks />

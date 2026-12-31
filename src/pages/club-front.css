@@ -1,0 +1,67 @@
+/* Public homepage only */
+.nav.nav--hero:not(.is-scrolled) {
+  --logo-hero: #edce8b;
+  background: linear-gradient(#051c18e8,#051c1877);
+  border-bottom: 1px solid #eacd884a;
+}
+.nav.nav--hero .logo {font-size:1.45rem;gap:.4rem}
+.nav.nav--hero .logo-mark {height:48px;width:62px}
+.nav.nav--hero .nav-links a {color:#fffaf0}
+.nav.nav--hero:not(.is-scrolled) .nav-links a.nav-link--login {color:#f3d693}
+.nav.nav--hero .nav-links a:hover {text-decoration:underline;text-underline-offset:.4em}
+
+.club-front {--champagne:#efd398;--bronze:#795923}
+.club-front .hero-cinematic {background:#09251e}
+.club-front .hero-cinematic-overlay {
+  background:linear-gradient(90deg,#061e19ed,#071e19a3 44%,#08171311 90%),
+    linear-gradient(0deg,#061813af,transparent 42%);
+}
+.club-front .hero-cinematic-eyebrow {color:var(--champagne);letter-spacing:.22em}
+.club-front .hero-cinematic-eyebrow::before {background:var(--champagne)}
+.club-front .hero-cinematic-copy {max-width:50rem}
+.club-front .hero-cinematic-title {
+  max-width:none;
+  font-size:clamp(2rem,6.15vw,5.1rem);
+  line-height:1.08;
+}
+.club-front .hero-cinematic-title em {display:block;font-weight:400;color:var(--champagne)}
+.club-front .hero-cinematic-desc {color:#fffaf2;font-size:clamp(1rem,1.4vw,1.22rem);font-weight:400}
+.club-front .hero-cinematic-note,.club-front .btn-hero--ghost {color:#fff5df}
+.club-front .btn-hero--primary {
+  background:linear-gradient(115deg,#f3dba6,#d8b36e);
+  border:1px solid #ffe6b2;
+  color:#102e24;
+  border-radius:3px;
+  min-height:3.25rem;
+}
+.club-front .btn-hero--primary:hover {background:#fff0cb}
+.club-views {display:flex;gap:.65rem;justify-content:flex-end;margin-top:1.5rem}
+.club-views button {padding:3px;border:1px solid #ffffff70;background:#0c211bdd;cursor:pointer;border-radius:4px}
+.club-views img {display:block;width:clamp(3.6rem,6vw,5rem);height:clamp(2.5rem,4vw,3.4rem);object-fit:cover}
+.club-views button[aria-pressed=true] {border-color:var(--champagne);box-shadow:0 0 0 1px var(--champagne)}
+.club-views button:hover,.club-front .hero-cinematic :focus-visible {outline:2px solid white;outline-offset:4px}
+
+.club-front .et-public-demo {background:linear-gradient(#faf7ef,#f3efe4);border-top:3px solid #cfaf72}
+.club-front :is(.et-public-demo,.modern-golfer,.membership-works) .section-eyebrow {color:var(--bronze)}
+.club-front .et-public-demo .et-demo-stage {border-radius:5px;border-color:#cbb68c;box-shadow:0 16px 42px #2a271114}
+.club-front .et-demo-paper {outline:1px solid #c7ac725e;outline-offset:-10px}
+.club-front .modern-golfer {background:#fffcf5;padding-block:clamp(3rem,7vw,7rem)}
+.club-story {display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}
+.club-story .modern-golfer-intro {margin:0;text-align:left}
+.club-story h2 {font:400 clamp(2.5rem,4.4vw,4.6rem)/1.03 var(--serif);letter-spacing:-.04em;color:#143b30;margin:1.2rem 0}
+.club-story .modern-golfer-lead {font:400 clamp(1.25rem,1.8vw,1.65rem)/1.4 var(--serif);color:#234237}
+.club-story .modern-golfer-copy {font-size:1rem;color:#45564d}
+.club-portraits {position:relative;padding:0 10% 10% 0}
+.club-portraits img {display:block;object-fit:cover;width:100%;aspect-ratio:1.16}
+.club-portraits img+img {position:absolute;right:0;bottom:0;width:37%;aspect-ratio:1;border:6px solid #fffcf5;outline:1px solid #c4a36a}
+.club-front .standards--dark {background:linear-gradient(120deg,#143d31,#071f1a);border-block:1px solid #c5ab74}
+.club-front .standards--dark :is(.section-eyebrow,h2) {color:var(--champagne)}
+.club-front .membership-works-step-num {color:var(--bronze)}
+.club-front .request-panel {border-top:3px solid #bd9956}
+@media(max-width:800px){
+  .club-story {grid-template-columns:minmax(0,1fr);gap:2rem}
+  .club-front .hero-cinematic-overlay {background:linear-gradient(#04191366,#041913ba 34%,#041913cf)}
+  .club-front .hero-cinematic-title {font-size:clamp(1.85rem,8.45vw,4rem)}
+  .club-front .hero-cinematic-eyebrow {letter-spacing:.14em;font-size:.65rem}
+  .club-views {justify-content:center}
+}
