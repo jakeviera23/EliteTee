@@ -34,6 +34,17 @@ const scenarios = [
     rows: ["Compare · Links courses", "Check · Member photos and reviews", "Save · Add favorites to your bucket list"],
     action: "Preview a message",
     sample: "If you had just one afternoon on the Oregon coast, which course would you play again?"
+  },
+  {
+    label: "Beyond the round",
+    title: "A round leads to a project.",
+    text: "Over 18 holes, you learn what someone does and how they approach a challenge. When there’s a fit, a conversation can lead to a referral, a paid project or a business partnership.",
+    image: "/images/elitetee-clubhouse-sunset.png",
+    kicker: "After the round",
+    name: "A charity outing",
+    rows: ["On the course · Meet a photographer", "Over lunch · Talk about your fundraiser", "Afterward · Ask about rates and availability"],
+    action: "Preview a follow-up",
+    sample: "Great playing with you Saturday. We’re looking for a photographer for our May outing. Would you be open to sending over your portfolio and rates?"
   }
 ];
 
@@ -45,7 +56,7 @@ export function PortalProductPreview() {
     <section id="society" className="et-public-demo" aria-labelledby="example-title">
       <div className="layout">
         <p className="section-eyebrow">Inside EliteTee</p>
-        <h2 id="example-title">What would you like to play?</h2>
+        <h2 id="example-title">Where can a round take you?</h2>
         <div className="et-demo-switch" role="group" aria-label="Membership examples">
           {scenarios.map((example,index) =>
             <button key={example.label} type="button" aria-pressed={selected===index}
