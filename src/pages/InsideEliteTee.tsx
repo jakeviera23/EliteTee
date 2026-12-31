@@ -353,13 +353,29 @@ export function InsideEliteTee() {
     <div className="inside-page inside-page--gate">
       <div className="inside-gate" data-mode={accessMode}>
         <div className="inside-gate-visual" aria-hidden="true">
-          <img
-            className="inside-gate-visual-image"
-            src={SIGN_IN_IMAGE}
-            alt=""
-            decoding="async"
-            fetchPriority="high"
-          />
+          {/* Keep the photo and the vector flag in the same 1024 × 682 coordinate system. */}
+          <svg className="inside-gate-visual-image" viewBox="0 0 1024 682"
+            preserveAspectRatio="xMinYMid slice" focusable="false">
+            <image href={SIGN_IN_IMAGE} width="1024" height="682" />
+            <defs>
+              <linearGradient id="gate-silk">
+                <stop stopColor="#120c09" />
+                <stop offset=".32" stopColor="#24160f" />
+                <stop offset=".72" stopColor="#100b0a" />
+                <stop offset="1" stopColor="#21120c" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#gate-silk)" d="M181 216 C196 226 221 237 236 252 Q232 263 234 269 L232 284 Q208 275 181 267Z" />
+            <g transform="translate(207 251) skewY(20)">
+              <g fill="#f4cc78" transform="scale(.058) translate(-512 -342)">
+                <path d="M500 340V72a12 12 0 0 1 24 0v268zM532 84Q635 150 670 132Q636 170 532 162Z"/>
+                <path fill="none" stroke="#f4cc78" strokeWidth="20"
+                  d="M345 318A170 170 0 0 1 480 175 M544 175A170 170 0 0 1 679 318 M345 365A170 170 0 0 0 480 510 M544 510A170 170 0 0 0 679 365"/>
+                <path d="M244 342L401 321V363Z M786 342L623 321V363Z M409 246L455 278L436 296Z M615 246L569 278L588 296Z M409 448L455 418L436 401Z M615 448L569 418L588 401Z"/>
+                <path fillRule="evenodd" d="M441 365C441 320 583 320 583 365C583 397 530 393 526 510L512 626L498 510C494 393 441 397 441 365Z M458 364a54 14 0 1 0 108 0a54 14 0 1 0 -108 0"/>
+              </g>
+            </g>
+          </svg>
           <div className="inside-gate-visual-overlay" />
         </div>
 
