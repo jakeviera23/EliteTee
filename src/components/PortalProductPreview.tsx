@@ -4,14 +4,14 @@ import "./membership-preview.css";
 const scenarios = [
   {
     label: "Find a game",
-    title: "One spot left on Saturday?",
-    text: "Share your course, date and open spot with the club. Members can message you directly to work out the details.",
-    image: "/images/elitetee-hero-swing-ocean.png",
+    title: "Your Saturday fourball.",
+    text: "You’ve just moved to West Palm Beach. A group needs one more for an early tee time. You send a message, walk 18 and make plans for next Saturday.",
+    image: "/images/saturday-walk.webp",
     kicker: "Game request",
     name: "West Palm Beach",
     rows: ["Saturday morning · 18 holes", "Three players looking for a fourth", "Prefer an early start and a walking round."],
     action: "Preview a reply",
-    sample: "I’m in town this weekend and would love to walk 18. Is the spot still open?"
+    sample: "Just moved here and I love an early walk. Is that spot still open?"
   },
   {
     label: "Plan a trip",
@@ -77,7 +77,7 @@ export function PortalProductPreview() {
             {expanded && <blockquote>“{item.sample}”</blockquote>}
           </div>
         </div>
-        <p className="et-demo-note">Illustrative examples. Member activity varies by location. Confirm fees, guest policies and tee times with each course.</p>
+        <p className="et-demo-note">Illustrative scenarios. The “Find a game” image is AI-generated. Member activity varies by location. Confirm fees, guest policies and tee times with each course.</p>
         <a href="#apply" className="et-demo-apply">Apply for membership →</a>
       </div>
     </section>

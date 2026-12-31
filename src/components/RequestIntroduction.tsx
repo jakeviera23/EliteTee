@@ -107,9 +107,11 @@ export function RequestIntroduction() {
           <span className="request-logo-mark" aria-hidden="true" />
           <h2 id="request-heading">Request Membership</h2>
           <p className="section-lead request-lead">
-            Tell us about your usual game or a trip you’re planning. Applying is free and does not start a subscription.
+            Tell us about your usual game or a trip you’re planning.
           </p>
+          <p className="club-dues"><strong>$40</strong> USD per month after approval</p>
           <p className="section-note request-access-note">
+            Applying is free and does not start a subscription.{" "}
             {publicEarlyStageCopy.approvedAccessChannels}
           </p>
         </header>

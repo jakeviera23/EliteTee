@@ -43,7 +43,7 @@ export function ClubSnapshot() {
 const questions = [
   ["Who can apply?", "Golfers aged 18 and over who enjoy the game and want to play with others. Tell us where you play and what you’d like to contribute."],
   ["Do I need a private club or a handicap?", "You can list a public course or wherever you play most. A handicap is optional."],
-  ["What does it cost?", "Applying is free and creates no subscription. For current membership dues, email membership@elitetee.club before applying."],
+  ["What does it cost?", "Membership is $40 USD per month after approval. Applying is free and creates no subscription. Green fees, guest fees and travel are separate."],
   ["What happens after I apply?", "We review applications individually and follow up by email. If approved, you’ll receive an invitation to set up your account."],
   ["Can I use EliteTee abroad?", "Yes. Members have shared notes from courses in the United States and the United Kingdom. Local activity varies, so check the directory before you travel."],
   ["Does membership include private course access?", "Each club sets its own guest rules and fees. EliteTee helps golfers connect. A membership does not guarantee access, a host or a tee time."],

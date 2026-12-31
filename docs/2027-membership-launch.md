@@ -6,7 +6,7 @@ Find your next group. Plan your next round.
 
 Start with golfers who have a specific trip or a spot to fill within 30 days. Test South Florida first if at least six members have overlapping plans there. Otherwise choose the busiest destination from voluntary replies. Count actual dates, not profile locations. Keep applications open elsewhere and be candid about coverage.
 
-The proposed $39 monthly pilot includes the web tools and one personal planning response each month. A golfer sends a destination, dates and preferences. Within two business days Jake sends two relevant course options, a reason for each, a link to verify guest rules and one next step for finding a partner. Tell the member when information is limited. Only suggest an available golfer after mutual opt-in. No guaranteed partners, tee times, private access or discounts. Confirm staffing before offering this response time.
+Public membership is $40 USD per month after approval. Applying is free. The following optional service pilot is for internal planning only and requires staffing before it can be advertised. It includes the web tools and one personal planning response each month. A golfer sends a destination, dates and preferences. Within two business days Jake sends two relevant course options, a reason for each, a link to verify guest rules and one next step for finding a partner. Tell the member when information is limited. Only suggest an available golfer after mutual opt-in. No guaranteed partners, tee times, private access or discounts. Confirm staffing before offering this response time.
 
 ## Launch sequence
 
@@ -16,7 +16,7 @@ The proposed $39 monthly pilot includes the web tools and one personal planning 
 
 **Jan 8–14** Follow up after each planned date. Ask whether they played, got a helpful reply or saved a course they intend to play. Ask permission separately for any quote or photo. Invite one referral from each member who found value. If no one has connected, spend the week recruiting hosts and playing partners in that destination before running ads.
 
-**Jan 15–31** If payments, renewal disclosures and cancellation work, offer ten qualified new applicants the same $39 monthly price. Explain the service, eligibility, renewal date, how to cancel and all exclusions before checkout. Keep existing member agreements intact. Without a working checkout, record interest separately from sales. Do not take card details over messages.
+**Jan 15–31** If payments, renewal disclosures and cancellation work, offer ten qualified new applicants the same $40 monthly price. Explain the service, eligibility, renewal date, how to cancel and all exclusions before checkout. Keep existing member agreements intact. Without a working checkout, record interest separately from sales. Do not take card details over messages.
 
 **After each first renewal** Review results when everyone has had a chance to renew. Pilot targets are four paying golfers from ten offers, three confirmed useful outcomes and three second payments. With this sample each decision matters. Interview people who declined or canceled. Repeat with a second group before scaling. Test $49 with a new cohort only if golfers renew and personal service fits the budget. Test a separate $30 self-service offer if people use the tools but decline personal help.
 
@@ -45,11 +45,11 @@ Who’s one golfer you’d happily play another 18 with? If they’d enjoy Elite
 
 ### Paid invitation | only after pilot approval and checkout testing
 
-We’re inviting ten golfers to try EliteTee at $39 per month. Membership includes the course library, game board, trip planner and one personal planning response each month. Tell me where and when you’re playing and I’ll reply within two business days with a shortlist and a next step. Green fees and bookings are separate. We can’t guarantee access or a playing partner. Would you like the membership terms and checkout link?
+We’re inviting ten golfers to try EliteTee at $40 per month. Membership includes the course library, game board, trip planner and one personal planning response each month. Tell me where and when you’re playing and I’ll reply within two business days with a shortlist and a next step. Green fees and bookings are separate. We can’t guarantee access or a playing partner. Would you like the membership terms and checkout link?
 
 ### Follow-up
 
-Did you play, get a useful answer or change your trip because of EliteTee? What would make next month worth another $39?
+Did you play, get a useful answer or change your trip because of EliteTee? What would make next month worth another $40?
 
 ## Weekly operating routine
 
@@ -62,5 +62,5 @@ Use a private tracker with one anonymous ID per prospect. Keep names, private me
 - Paid conversion = first payments / qualified offers.
 - Member value = paying members reporting at least one useful outcome / paying members surveyed. Separately report nonresponses.
 - First renewal = second payments / members whose first renewal is due.
-- Monthly contribution per payer = price less actual fees, refunds, variable software and service time. At $39 and an illustrative $40 hourly labor cost, 20 minutes costs $13.33, leaving $25.67 before other costs.
-- At 45 paying members, $39 produces $1,755 gross monthly. At 100 it produces $3,900. The current roster of 45 is not a paying-member count. At 20 minutes each, serving 100 members would take about 33 hours a month plus follow-up.
+- Monthly contribution per payer = price less actual fees, refunds, variable software and service time. At $40 and an illustrative $40 hourly labor cost, 20 minutes costs $13.33, leaving $26.67 before other costs.
+- At 45 paying members, $40 produces $1,800 gross monthly. At 100 it produces $4,000. The current roster of 45 is not a paying-member count. At 20 minutes each, serving 100 members would take about 33 hours a month plus follow-up.

@@ -102,3 +102,6 @@
   .club-snapshot strong {display:inline-block;min-width:3rem;font-size:1.6rem;vertical-align:middle}
   .club-snapshot span {display:flex;align-items:center}
 }
+
+.club-dues {margin:1.35rem 0 .75rem;font:500 1rem/1.5 var(--sans);color:#214636}
+.club-dues strong {display:inline-block;font:400 2.15rem/1 var(--serif);margin-right:.25rem;vertical-align:middle}

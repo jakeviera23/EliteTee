@@ -14,6 +14,7 @@ export function HowMembershipWorks() {
             <p className="section-eyebrow">{publicEarlyStageCopy.memberAccessSoon}</p>
             <h2 id="membership-works-heading">Membership</h2>
             <p className="membership-works-lead">{membershipWorksLead}</p>
+            <p className="club-dues"><strong>$40</strong> USD per month after approval</p>
             <a className="club-benefit-link" href="#privileges">Explore member benefits ↑</a>
             <p className="section-note">{publicEarlyStageCopy.iphonePrivateBeta}.</p>
             <AppStoreBadge />
