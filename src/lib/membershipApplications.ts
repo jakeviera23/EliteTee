@@ -74,13 +74,7 @@ export async function submitMembershipApplication(application: MembershipApplica
   const { error } = await supabase.from("membership_applications").insert(payload);
 
   if (error) {
-    console.error("[membership_applications] insert failed", {
-      message: error.message,
-      code: error.code,
-      details: error.details,
-      hint: error.hint,
-      payload,
-    });
+    console.error("[membership_applications] insert failed", error.code);
     return { error };
   }
 

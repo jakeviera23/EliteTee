@@ -15,7 +15,7 @@ const PLACEHOLDER_ENDPOINT = /YOUR_FORM_ID|YOUR_REAL_FORM_ID/i.test(
 );
 
 const SUCCESS_MESSAGE =
-  "Your request has been received. We'll review it thoughtfully.";
+  "We received your application. We’ll review it and email you about next steps.";
 
 export function RequestIntroduction() {
   const [submitted, setSubmitted] = useState(false);
@@ -56,16 +56,18 @@ export function RequestIntroduction() {
       why_join: String(formData.get("whyJoin") ?? "").trim(),
     };
 
+    if (![application.full_name, application.email, application.location, application.home_club,
+      application.golf_love, application.why_join].every(Boolean)) {
+      setError("Please complete each required field. Spaces alone don’t count.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       const { error: supabaseError } = await submitMembershipApplication(application);
 
       if (supabaseError) {
-        console.error("[RequestMembership] Supabase application insert failed", {
-          error: supabaseError,
-          application,
-        });
         setError(
           "Unable to save your application right now. Please try again or email membership@elitetee.club.",
         );
@@ -85,8 +87,7 @@ export function RequestIntroduction() {
       }
 
       setSubmitted(true);
-    } catch (unexpectedError) {
-      console.error("[RequestMembership] unexpected submission failure", unexpectedError);
+    } catch {
       setError(
         "Unable to send your application. Please check your connection and try again.",
       );
@@ -106,7 +107,7 @@ export function RequestIntroduction() {
           <span className="request-logo-mark" aria-hidden="true" />
           <h2 id="request-heading">Request Membership</h2>
           <p className="section-lead request-lead">
-            Where would you like to play next? Include the destination and a rough date in your application so we can understand what you’re looking for.
+            Tell us about your usual game or a trip you’re planning. Applying is free and does not start a subscription.
           </p>
           <p className="section-note request-access-note">
             {publicEarlyStageCopy.approvedAccessChannels}
@@ -160,7 +161,7 @@ export function RequestIntroduction() {
 
               <label className="request-form-wide">
                 <span>Why do you want to join EliteTee?</span>
-                <textarea name="whyJoin" rows={4} required />
+                <textarea name="whyJoin" placeholder="I’d love to find a fourth for Saturday mornings near…" rows={4} required />
               </label>
 
               <AgeAttestationCheckbox

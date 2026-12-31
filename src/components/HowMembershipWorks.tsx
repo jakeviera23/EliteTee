@@ -1,3 +1,4 @@
+import { AppStoreBadge } from "./MembershipGuide";
 import { membershipWorksLead, membershipWorksSteps, publicEarlyStageCopy } from "../data/content";
 
 export function HowMembershipWorks() {
@@ -13,8 +14,9 @@ export function HowMembershipWorks() {
             <p className="section-eyebrow">{publicEarlyStageCopy.memberAccessSoon}</p>
             <h2 id="membership-works-heading">Membership</h2>
             <p className="membership-works-lead">{membershipWorksLead}</p>
-            <p className="section-note">{publicEarlyStageCopy.applicationsReviewed}</p>
+            <a className="club-benefit-link" href="#privileges">Explore member benefits ↑</a>
             <p className="section-note">{publicEarlyStageCopy.iphonePrivateBeta}.</p>
+            <AppStoreBadge />
           </header>
         </div>
 

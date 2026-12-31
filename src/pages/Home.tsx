@@ -1,3 +1,4 @@
+import { MembershipFAQ } from "../components/MembershipGuide";
 import "./club-front.css";
 import { Navbar } from "../components/Navbar";
 import { EditorialSpread } from "../components/EditorialSpread";
@@ -14,6 +15,7 @@ export function Home() {
         <EditorialSpread />
         <MemberStandards />
         <HowMembershipWorks />
+        <MembershipFAQ />
         <RequestIntroduction />
       </main>
       <Footer />
