@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-
 const benefits = [
   ["Find your group", "Search by destination or shared interest. Message a golfer near home or someone who knows the area you’re visiting."],
   ["Fill a tee time", "Share the date, course and number of open spots. Work out the details in private."],
@@ -72,20 +70,10 @@ export function MembershipFAQ() {
 }
 
 export function AppStoreBadge() {
-  const [available, setAvailable] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/ios-availability", { signal: controller.signal })
-      .then(response => response.ok ? response.json() : null)
-      .then(data => { if (data?.available === true) setAvailable(true); })
-      .catch(() => { /* Web access remains available if the lookup fails. */ });
-    return () => controller.abort();
-  }, []);
-
-  return available ? (
+  return (
     <a className="club-download" href="https://apps.apple.com/app/id6812534625">
       <img src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us"
         alt="Download EliteTee Club on the App Store" width="150" height="50" />
     </a>
-  ) : null;
+  );
 }
