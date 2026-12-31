@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 const benefits = [
-  ["Find your group", "Search the member directory by location or interest and message a golfer directly."],
+  ["Find your group", "Search by destination or shared interest. Message a golfer near home or someone who knows the area you’re visiting."],
   ["Fill a tee time", "Share the date, course and number of open spots. Work out the details in private."],
   ["Read the course notes", "Compare firsthand reviews and photos, explore the map and save courses for later."],
   ["Plan with Ask EliteTee", "Give the AI assistant your destination and dates to start a shortlist. Confirm availability with the course."],
@@ -45,7 +45,7 @@ const questions = [
   ["Do I need a private club or a handicap?", "You can list a public course or wherever you play most. A handicap is optional."],
   ["What does it cost?", "Membership is $40 USD per month after approval. Applying is free and creates no subscription. Green fees, guest fees and travel are separate."],
   ["What happens after I apply?", "We review applications individually and follow up by email. If approved, you’ll receive an invitation to set up your account."],
-  ["Can I use EliteTee abroad?", "Yes. Members have shared notes from courses in the United States and the United Kingdom. Local activity varies, so check the directory before you travel."],
+  ["Is EliteTee open to golfers worldwide?", "Yes. Golfers worldwide can apply. Our community already includes golfers from Sweden, Australia, the United States and the United Kingdom. Before your next trip, share your dates, ask which course locals would play again and invite a member to join you."],
   ["Does membership include private course access?", "Each club sets its own guest rules and fees. EliteTee helps golfers connect. A membership does not guarantee access, a host or a tee time."],
 ];
 

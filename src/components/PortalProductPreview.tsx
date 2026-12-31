@@ -30,10 +30,10 @@ const scenarios = [
     text: "Explore the course map, read firsthand notes where available and save a shortlist. Ask someone who’s played there what they’d do differently.",
     image: "/images/elitetee-coast-aerial.png",
     kicker: "Course research",
-    name: "Oregon coast",
+    name: "Mornington Peninsula, Australia",
     rows: ["Compare · Links courses", "Check · Member photos and reviews", "Save · Add favorites to your bucket list"],
     action: "Preview a message",
-    sample: "If you had just one afternoon on the Oregon coast, which course would you play again?"
+    sample: "I’m visiting Melbourne from Stockholm in March. If you had one day on the Mornington Peninsula, which course would you play again?"
   },
   {
     label: "Beyond the round",

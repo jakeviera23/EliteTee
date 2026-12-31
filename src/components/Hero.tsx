@@ -36,12 +36,12 @@ export function Hero() {
       <div className="hero-cinematic-overlay" aria-hidden />
       <div className="hero-cinematic-inner layout">
         <div className="hero-cinematic-copy">
-          <p className="hero-cinematic-eyebrow">Private golf membership</p>
+          <p className="hero-cinematic-eyebrow">A global golf society</p>
           <h1 id="hero-heading" className="hero-cinematic-title">
             Find your next group. <em>Plan your next round.</em>
           </h1>
           <p className="hero-cinematic-desc">
-            Meet golfers where you play, compare courses through member reviews, and build a golf trip around your dates.
+            Meet golfers close to home and around the world. Get firsthand course advice, find a fourth or plan a round before you land.
           </p>
           <div className="hero-actions hero-cinematic-actions">
             <a href="/#apply" className="btn-hero btn-hero--primary" onClick={scrollToApply}>
