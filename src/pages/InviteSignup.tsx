@@ -46,6 +46,7 @@ import {
   clearLegacySharedProfileExtras,
 } from "../lib/portalProfileExtras";
 import { fetchOwnMemberProfile, memberProfileToSelfUpdate, updateOwnMemberProfile } from "../lib/memberProfiles";
+import { invitationApprovalLead, invitationEyebrow } from "../lib/invitationCopy";
 import "../inside-elitetee.css";
 
 type InviteSurface =
@@ -82,6 +83,14 @@ export function InviteSignup() {
     invite && activeSessionEmail
       ? inviteSignupSessionConflict(activeSessionEmail, invite.email)
       : null;
+  const inviteCopyInput = invite
+    ? {
+        pricingTier: invite.pricing_tier,
+        billingRequired: invite.billing_required,
+        foundingMemberNumber: invite.founding_member_number,
+      }
+    : null;
+  const inviteLead = inviteCopyInput ? invitationApprovalLead(inviteCopyInput) : null;
 
   const enterPlanSelection = useCallback(async (options?: { canceled?: boolean }) => {
     const { data: planContext } = await fetchMembershipCheckoutPlanContext();
@@ -670,12 +679,14 @@ export function InviteSignup() {
             />
           ) : (
             <>
-              <p className="invite-eyebrow">Founding Member Invitation</p>
+              <p className="invite-eyebrow">
+                {inviteCopyInput ? invitationEyebrow(inviteCopyInput) : "Membership Invitation"}
+              </p>
               <h1 id="invite-heading">Welcome, {invite.full_name}</h1>
               <p className="invite-lead">
-                You&apos;ve been approved as{" "}
-                <strong>{invite.founding_member_number ?? "a founding member"}</strong>. Create your
-                private login to enter the EliteTee member portal.
+                {inviteLead?.before}
+                <strong>{inviteLead?.highlight}</strong>
+                {inviteLead?.after}
               </p>
 
               {showFollowUpActions ? (

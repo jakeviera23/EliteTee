@@ -4,6 +4,7 @@ import type {
   MembershipApplicationStatus,
 } from "../types/membershipApplication";
 import { getDetailedInviteStatus } from "./adminOnboarding";
+import { storedInvitationDraftNeedsRebuild } from "./invitationCopy";
 import { buildInvitationEmailDraft } from "./invitationEmail";
 import { buildInviteLink, generateInviteToken } from "./membershipInvites";
 import { readStoredReferralCode, clearStoredReferralCode } from "./memberReferrals";
@@ -194,17 +195,25 @@ export async function regenerateApplicationInviteToken(applicationId: string) {
   const inviteTokenCreatedAt = new Date().toISOString();
   const invitationLink = buildInviteLink(inviteToken);
 
-  const invitationEmailDraft = application.invitation_email_draft
-    ? application.invitation_email_draft.replace(
-        /https?:\/\/[^\s]+\/invite\/[a-f0-9]+/i,
-        invitationLink,
-      )
-    : buildInvitationEmailDraft({
-        fullName: application.full_name,
-        email: application.email,
-        foundingMemberNumber: application.founding_member_number ?? "Founding Member",
-        invitationLink,
-      });
+  const copyInput = {
+    pricingTier: application.pricing_tier,
+    billingRequired: application.billing_required,
+  };
+  const invitationEmailDraft =
+    application.invitation_email_draft &&
+    !storedInvitationDraftNeedsRebuild(application.invitation_email_draft, copyInput)
+      ? application.invitation_email_draft.replace(
+          /https?:\/\/[^\s]+\/invite\/[a-f0-9]+/i,
+          invitationLink,
+        )
+      : buildInvitationEmailDraft({
+          fullName: application.full_name,
+          email: application.email,
+          foundingMemberNumber: application.founding_member_number ?? "Founding Member",
+          invitationLink,
+          pricingTier: application.pricing_tier,
+          billingRequired: application.billing_required,
+        });
 
   const { data: updatedRow, error: updateError } = await supabase
     .from("membership_applications")
@@ -339,6 +348,8 @@ export async function approveMembershipApplication(applicationId: string) {
     email: application.email,
     foundingMemberNumber,
     invitationLink,
+    pricingTier: "standard",
+    billingRequired: true,
   });
 
   const { data: updatedRow, error: updateError } = await supabase

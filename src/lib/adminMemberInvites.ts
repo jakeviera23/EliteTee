@@ -1,5 +1,6 @@
 import type { MembershipApplicationRecord } from "../types/membershipApplication";
 import { getApplicationInviteStatus } from "./adminDashboard";
+import { storedInvitationDraftNeedsRebuild } from "./invitationCopy";
 import { buildInvitationEmailDraft } from "./invitationEmail";
 import type { AdminMemberRow } from "./memberProfiles";
 import { getApplicationInviteLink } from "./membershipInvites";
@@ -44,8 +45,13 @@ export function getInvitationEmailDraftForApplication(
   const invitationLink = getApplicationInviteLink(application);
   if (!invitationLink) return null;
 
-  if (application.invitation_email_draft?.trim()) {
-    return application.invitation_email_draft.trim();
+  const copyInput = {
+    pricingTier: application.pricing_tier,
+    billingRequired: application.billing_required,
+  };
+  const storedDraft = application.invitation_email_draft?.trim();
+  if (storedDraft && !storedInvitationDraftNeedsRebuild(storedDraft, copyInput)) {
+    return storedDraft;
   }
 
   return buildInvitationEmailDraft({
@@ -53,5 +59,7 @@ export function getInvitationEmailDraftForApplication(
     email: application.email,
     foundingMemberNumber: application.founding_member_number ?? "Founding Member",
     invitationLink,
+    pricingTier: application.pricing_tier,
+    billingRequired: application.billing_required,
   });
 }

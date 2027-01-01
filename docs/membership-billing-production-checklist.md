@@ -33,7 +33,7 @@ Webhook handler pins Stripe API version `2026-08-26.dahlia`. The production dest
 2. Confirm no `sk_live_` key is present in sandbox env files.
 3. Confirm catalog amounts and live Price amounts match the approved offer: founding `$40/month` `$299/year`, standard `$40/month` `$400/year`.
 4. Confirm founding `transition_deadline` remains null until a deliberate launch decision. Existing founding members must stay entitled and must not be charged by deploy alone.
-5. Apply sandbox-proven SQL, including `073_own_membership_billing_summary.sql`, only after approval.
+5. Apply sandbox-proven SQL, including `073_own_membership_billing_summary.sql` and `074_invite_preview_pricing_tier.sql`, only after approval.
 6. Confirm Apple review: iOS must not present Stripe Checkout, a purchase CTA, or an external payment link for digital membership unless Apple has approved that path. Current iOS invite setup opens the web membership flow; paid gating of iOS access remains a Guideline 3.1.1 blocker.
 7. Create a live Customer Portal configuration before enabling member self-service. Confirm cancel, payment-method update, and invoice history are enabled.
 8. If charging US/EU members, complete Stripe Tax registration before enabling `automatic_tax`. Current test Prices have `tax_behavior=unspecified` and the Product has no tax code.
@@ -42,7 +42,7 @@ Webhook handler pins Stripe API version `2026-08-26.dahlia`. The production dest
 ## Deploy sequence (only after approval)
 
 1. Merge billing branch only after review. Do not merge as part of sandbox prep.
-2. Apply remaining billing SQL to production, including `073_own_membership_billing_summary.sql` if not already present.
+2. Apply remaining billing SQL to production, including `073_own_membership_billing_summary.sql` and `074_invite_preview_pricing_tier.sql` if not already present.
 3. Create live Prices for the approved catalog. Do not reuse sandbox Price IDs.
 4. Set production Edge secrets listed above.
 5. Deploy:

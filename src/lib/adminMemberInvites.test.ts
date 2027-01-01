@@ -104,10 +104,29 @@ describe("getInvitationEmailDraftForApplication", () => {
 
   it("builds a draft from the existing invite link when none is stored", () => {
     const draft = getInvitationEmailDraftForApplication(
-      application({ id: "app-1", invitation_email_draft: null }),
+      application({
+        id: "app-1",
+        invitation_email_draft: null,
+        pricing_tier: "founding",
+        billing_required: false,
+      }),
     );
 
     expect(draft).toContain("https://www.elitetee.club/invite/abc123");
     expect(draft).toContain("FM-001");
+  });
+
+  it("rebuilds a founding-labeled stored draft for a standard invitation", () => {
+    const draft = getInvitationEmailDraftForApplication(
+      application({
+        id: "app-1",
+        invitation_email_draft: "You are Founding Member FM-001.",
+        pricing_tier: "standard",
+        billing_required: true,
+      }),
+    );
+
+    expect(draft).toContain("Membership Invitation");
+    expect(draft).not.toMatch(/Founding Member/i);
   });
 });
