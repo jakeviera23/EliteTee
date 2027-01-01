@@ -5,7 +5,7 @@ import { Navbar } from "../components/Navbar";
 import { usePageMeta } from "../hooks/usePageMeta";
 
 const EFFECTIVE_DATE = "September 23, 2026";
-const LAST_UPDATED = "September 25, 2026";
+const LAST_UPDATED = "January 1, 2027";
 const CONTACT_EMAIL = "membership@elitetee.club";
 
 export function Privacy() {
@@ -112,6 +112,13 @@ export function Privacy() {
                 client storage) to keep you signed in, remember preferences, store temporary
                 invite/referral context, or improve product experience. We do not use third-party
                 advertising cookies to sell your personal information.
+              </p>
+              <h3>Usage and diagnostic events</h3>
+              <p>
+                EliteTee records limited first-party website events such as page views, application
+                starts and submissions, invitation opens, and client error messages. These events
+                do not use advertising cookies, do not store application emails, and strip invite
+                or member identifiers from recorded paths.
               </p>
             </PrivacySection>
 

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { publicEarlyStageCopy } from "../data/content";
 import { submitMembershipApplication } from "../lib/membershipApplications";
+import { membershipApplicationSubmitErrorMessage } from "../lib/membershipApplicationErrors";
+import { trackPublicSiteEvent } from "../lib/publicLaunchTelemetry";
 import {
   AGE_ATTESTATION_REQUIRED_MESSAGE,
   TERMS_ACCEPTANCE_REQUIRED_MESSAGE,
@@ -25,6 +27,7 @@ export function RequestIntroduction() {
   const [confirmedAge, setConfirmedAge] = useState(false);
   const [showTermsError, setShowTermsError] = useState(false);
   const [showAgeError, setShowAgeError] = useState(false);
+  const [applyStarted, setApplyStarted] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,6 +47,11 @@ export function RequestIntroduction() {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
+    const honeypot = String(formData.get("companyWebsite") ?? "").trim();
+    if (honeypot) {
+      setSubmitted(true);
+      return;
+    }
 
     const application = {
       full_name: String(formData.get("fullName") ?? "").trim(),
@@ -68,11 +76,11 @@ export function RequestIntroduction() {
       const { error: supabaseError } = await submitMembershipApplication(application);
 
       if (supabaseError) {
-        setError(
-          "Unable to save your application right now. Please try again or email membership@elitetee.club.",
-        );
+        setError(membershipApplicationSubmitErrorMessage(supabaseError));
         return;
       }
+
+      void trackPublicSiteEvent("apply_submit");
 
       if (!PLACEHOLDER_ENDPOINT) {
         try {
@@ -125,7 +133,18 @@ export function RequestIntroduction() {
             <form
               className="request-form request-form--application"
               onSubmit={handleSubmit}
+              onFocus={() => {
+                if (applyStarted) return;
+                setApplyStarted(true);
+                void trackPublicSiteEvent("apply_start");
+              }}
             >
+              <div className="request-form-honeypot" aria-hidden="true">
+                <label>
+                  <span>Company website</span>
+                  <input type="text" name="companyWebsite" tabIndex={-1} autoComplete="off" />
+                </label>
+              </div>
               <label>
                 <span>Full Name</span>
                 <input type="text" name="fullName" autoComplete="name" required />

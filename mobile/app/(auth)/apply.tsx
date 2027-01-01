@@ -97,7 +97,14 @@ export default function ApplyScreen() {
     try {
       const { error } = await submitMembershipApplication(form);
       if (error) {
-        setSubmitError(MEMBERSHIP_APPLICATION_ERROR_MESSAGE);
+        const message = error.message?.toLowerCase() ?? "";
+        setSubmitError(
+          message.includes("already pending review") ||
+          message.includes("too many applications") ||
+          message.includes("duplicate key")
+            ? error.message
+            : MEMBERSHIP_APPLICATION_ERROR_MESSAGE,
+        );
         return;
       }
       setSubmitted(true);

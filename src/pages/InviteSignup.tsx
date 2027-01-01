@@ -36,6 +36,7 @@ import {
 } from "../lib/termsOfUse";
 import { AgeAttestationCheckbox } from "../components/AgeAttestationCheckbox";
 import { TermsAcceptanceCheckbox } from "../components/TermsAcceptanceCheckbox";
+import { trackPublicSiteEvent } from "../lib/publicLaunchTelemetry";
 import "../inside-elitetee.css";
 
 export function InviteSignup() {
@@ -281,6 +282,8 @@ export function InviteSignup() {
       });
     }
 
+    void trackPublicSiteEvent("account_created");
+    void trackPublicSiteEvent("portal_entered");
     navigate("/member-portal", { replace: true });
     return true;
   }

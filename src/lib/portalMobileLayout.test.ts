@@ -21,7 +21,7 @@ describe("portal mobile layout structure", () => {
     expect(PORTAL_MOBILE_BOTTOM_NAV_LABELS).toEqual([
       "Feed",
       "Discover",
-      "Intros",
+      "Messages",
       "Ask · Beta",
       "Courses",
       "Profile",
