@@ -9,6 +9,8 @@ Internal only. Do not enable live charges or the production Stripe webhook until
 - Production `membership_billing` rows are founding / `billing_source=none` with `transition_deadline` unset, which keeps existing members entitled.
 - Integration work is on `integrate/membership-billing-v1` against sandbox `zbjcdegqqtbgrnfbwbmf` and Stripe **test** keys only.
 - `MEMBERSHIP_PAID_ENFORCEMENT_ENABLED` remains **false**. New approvals keep `billing_required=false` so invite completion stays free until Apple payment compliance and launch approval.
+- Canonical application security is `083_public_launch_application_security.sql`. Do not restore `083_membership_application_insert_hardening.sql`; that file set public inserts to `billing_required=true`.
+- `084_keep_paid_enforcement_disabled.sql` reasserts the launch sanitizer and keeps the `billing_required` default false.
 - Sandbox catalog is now **$40/month**. Founding annual remains **$299/year**. Standard annual is **$400/year** so it stays below 12 × $40.
 - Production already records billing migrations `067`–`071`. Do not reapply them. `073` and `074` are not in production history. Sandbox has the `073`/`074` SQL live, but those versions are missing from sandbox `schema_migrations`; do not rewrite history to hide that.
 

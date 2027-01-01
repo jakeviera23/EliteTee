@@ -26,7 +26,8 @@ History was not rewritten.
 | `078` | Missing | Pair-wide index present after earlier sandbox apply | Left history unchanged |
 | `079`–`081` | Present | Safety tables present | None |
 | `082` | Missing | `service_role` grants already present | Left unchanged |
-| `083` | Missing | Insert sanitizer, duplicate pending guard, anon INSERT grant | Applied SQL to sandbox only |
+| `083` | Missing | Canonical launch security SQL is live: sanitizer, duplicate guard, anon lockdown, telemetry | History left unchanged |
+| `084` | Missing | Paid enforcement remains disabled; sanitizer reasserted | Not applied as a recorded migration |
 
 `073` and `074` were not reapplied. A later `supabase db push` would still see missing versions as pending because history was left honest.
 

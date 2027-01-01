@@ -1,7 +1,12 @@
--- Migration 083: harden public membership application inserts.
+-- Migration 084: keep paid membership enforcement disabled after launch security 083.
 -- Do not apply to production until sandbox verification and explicit approval.
--- Safe to rerun.
+-- Safe to rerun. Does not activate Stripe, webhooks, or paid onboarding.
+--
+-- Canonical application security lives in 083_public_launch_application_security.sql.
+-- This follow-up exists so a later billing deploy cannot restore the old 083
+-- sanitizer that set billing_required=true on public inserts.
 
+-- Reassert the launch sanitizer. Public inserts stay on the free path.
 create or replace function public.sanitize_public_membership_application_insert()
 returns trigger
 language plpgsql
@@ -10,9 +15,15 @@ set search_path = public
 as $$
 declare
   recent_count integer;
+  patched jsonb;
+  caller_role text;
 begin
-  -- Service-role and SQL maintenance inserts keep the current billing/invite seed path.
-  if coalesce(auth.role(), '') not in ('anon', 'authenticated') then
+  caller_role := coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    nullif(auth.jwt() ->> 'role', ''),
+    ''
+  );
+  if caller_role not in ('anon', 'authenticated') then
     return new;
   end if;
 
@@ -36,11 +47,29 @@ begin
   new.invite_token := null;
   new.invite_token_created_at := null;
   new.invite_redeemed_at := null;
-  new.pricing_tier := null;
-  new.billing_required := true;
+
+  patched := to_jsonb(new);
+  if patched ? 'billing_required' then
+    patched := patched || jsonb_build_object('billing_required', false);
+  end if;
+  if patched ? 'pricing_tier' then
+    patched := patched || jsonb_build_object('pricing_tier', null);
+  end if;
+  new := jsonb_populate_record(new, patched);
 
   if new.email is null or new.email = '' or position('@' in new.email) < 2 then
     raise exception 'Enter a valid email address.';
+  end if;
+
+  if char_length(new.full_name) > 120
+     or char_length(new.email) > 254
+     or char_length(new.location) > 120
+     or char_length(new.home_club) > 160
+     or char_length(coalesce(new.handicap, '')) > 10
+     or char_length(coalesce(new.instagram, '')) > 60
+     or char_length(new.golf_love) > 2000
+     or char_length(new.why_join) > 2000 then
+    raise exception 'One or more application fields are too long.';
   end if;
 
   if exists (
@@ -68,9 +97,6 @@ $$;
 
 revoke all on function public.sanitize_public_membership_application_insert() from public;
 
--- Public apply uses the anon/authenticated insert path. Sandbox was missing INSERT.
-grant insert on table public.membership_applications to anon, authenticated;
-
 drop trigger if exists membership_applications_sanitize_public_insert
   on public.membership_applications;
 
@@ -79,17 +105,19 @@ create trigger membership_applications_sanitize_public_insert
   for each row
   execute function public.sanitize_public_membership_application_insert();
 
-drop policy if exists "Admins can read membership applications" on public.membership_applications;
-create policy "Admins can read membership applications"
-  on public.membership_applications
-  for select
-  to authenticated
-  using (public.current_user_is_admin());
+-- Paid enforcement remains an explicit later decision. Default stays off.
+do $$
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'membership_applications'
+      and column_name = 'billing_required'
+  ) then
+    execute 'alter table public.membership_applications alter column billing_required set default false';
+  end if;
+end $$;
 
-drop policy if exists "Admins can update membership applications" on public.membership_applications;
-create policy "Admins can update membership applications"
-  on public.membership_applications
-  for update
-  to authenticated
-  using (public.current_user_is_admin())
-  with check (public.current_user_is_admin());
+comment on column public.membership_applications.billing_required is
+  'When true, activation requires entitlement or an admin free exception. Default false until paid enforcement is explicitly enabled.';
