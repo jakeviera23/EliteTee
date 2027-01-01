@@ -57,6 +57,7 @@ describe("invitation copy tier labeling", () => {
     expect(draft).toContain("https://www.elitetee.club/invite/abc123");
     expect(draft).not.toMatch(/Founding Member/i);
     expect(draft).not.toContain("FM-014");
+    expect(draft).not.toContain("Choose your membership plan");
   });
 
   it("keeps founding invitation email copy for founding members", () => {
@@ -84,5 +85,14 @@ describe("invitation copy tier labeling", () => {
         pricingTier: "founding",
       }),
     ).toBe(false);
+  });
+
+  it("rebuilds stored drafts that still ask members to choose a plan", () => {
+    expect(
+      storedInvitationDraftNeedsRebuild(
+        "2. Choose your membership plan",
+        { pricingTier: "standard", billingRequired: true },
+      ),
+    ).toBe(true);
   });
 });

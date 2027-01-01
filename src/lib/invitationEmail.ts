@@ -2,6 +2,7 @@ import {
   isFoundingInvitation,
   type InvitationCopyInput,
 } from "./invitationCopy";
+import { isMembershipPaidEnforcementEnabled } from "./membershipPaidEnforcement";
 
 type InvitationEmailInput = InvitationCopyInput & {
   fullName: string;
@@ -20,6 +21,7 @@ export function buildInvitationEmailDraft({
 }: InvitationEmailInput) {
   const firstName = fullName.trim().split(/\s+/)[0] || "there";
   const founding = isFoundingInvitation({ pricingTier, billingRequired });
+  const paidEnforcement = isMembershipPaidEnforcementEnabled();
 
   if (founding) {
     return `Subject: Welcome to EliteTee — Founding Member ${foundingMemberNumber}
@@ -60,9 +62,7 @@ ${invitationLink}
 
 Once your account is active:
 1. Complete your golfer profile
-2. Choose your membership plan
-3. Introduce yourself in the Feed
-4. Explore courses and connect with other members
+${paidEnforcement ? "2. Choose your membership plan\n3. Introduce yourself in the Feed\n4. Explore courses and connect with other members" : "2. Introduce yourself in the Feed\n3. Explore courses and connect with other members"}
 
 We're building something intentional — thank you for joining.
 

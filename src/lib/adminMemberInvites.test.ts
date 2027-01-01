@@ -129,4 +129,18 @@ describe("getInvitationEmailDraftForApplication", () => {
     expect(draft).toContain("Membership Invitation");
     expect(draft).not.toMatch(/Founding Member/i);
   });
+
+  it("rebuilds a stored draft that still asks a standard member to choose a plan", () => {
+    const draft = getInvitationEmailDraftForApplication(
+      application({
+        id: "app-1",
+        invitation_email_draft: "2. Choose your membership plan",
+        pricing_tier: "standard",
+        billing_required: true,
+      }),
+    );
+
+    expect(draft).toContain("Membership Invitation");
+    expect(draft).not.toContain("Choose your membership plan");
+  });
 });

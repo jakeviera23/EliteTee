@@ -48,5 +48,10 @@ export function storedInvitationDraftNeedsRebuild(
   draft: string,
   input: InvitationCopyInput,
 ): boolean {
-  return !isFoundingInvitation(input) && /founding member/i.test(draft);
+  if (!isFoundingInvitation(input) && /founding member/i.test(draft)) {
+    return true;
+  }
+
+  // While paid enforcement is off, standard invites must not ask members to choose a plan.
+  return /choose your membership plan/i.test(draft);
 }
