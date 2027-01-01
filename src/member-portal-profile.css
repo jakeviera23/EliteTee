@@ -1237,6 +1237,55 @@
   font-size: 0.9375rem;
 }
 
+.et-membership-billing-status {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.et-membership-billing-status dt {
+  margin: 0;
+  color: var(--et-text-secondary);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.et-membership-billing-status dd {
+  margin: 0.15rem 0 0;
+  color: var(--et-text-primary);
+  font-weight: 600;
+}
+
+.et-membership-billing-error {
+  margin: 0;
+  color: var(--profile-burgundy, #8a3040);
+}
+
+.et-membership-billing .invite-plan {
+  margin-top: 0.5rem;
+}
+
+.et-membership-billing .invite-plan h1 {
+  font-size: 1.15rem;
+}
+
+.et-membership-billing .invite-plan-options {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.et-membership-billing .invite-plan-option {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--et-border-hairline);
+}
+
+.et-membership-billing .invite-submit {
+  justify-self: start;
+}
+
 /* Compact Discover CTA only — high-contrast chrome green + gold */
 .et-invite-golfer--collapsed .et-invite-golfer-cta > .et-btn.et-btn--forest {
   color: var(--et-chrome-accent, var(--et-accent));

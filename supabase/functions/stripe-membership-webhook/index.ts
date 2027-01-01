@@ -101,6 +101,14 @@ Deno.serve(async (req) => {
       webhookSecret,
     });
 
+    const usingTestKey = stripeSecret.startsWith("sk_test_");
+    if (usingTestKey && event.livemode) {
+      return jsonResponse({ error: "Live-mode events are rejected in sandbox" }, 400);
+    }
+    if (!usingTestKey && !event.livemode) {
+      return jsonResponse({ error: "Test-mode events are rejected in live mode" }, 400);
+    }
+
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -130,7 +138,25 @@ Deno.serve(async (req) => {
       event.type === "customer.subscription.updated" ||
       event.type === "customer.subscription.deleted"
     ) {
-      const snapshot = snapshotFromStripeSubscription(event.data.object);
+      const payloadSnapshot = snapshotFromStripeSubscription(event.data.object);
+      if (!payloadSnapshot?.stripeSubscriptionId) {
+        return jsonResponse({ ok: true, skipped: "incomplete_subscription_payload" });
+      }
+
+      // Prefer the live Stripe object so out-of-order deliveries cannot overwrite newer state.
+      let snapshot = payloadSnapshot;
+      try {
+        const live = await stripe.subscriptions.retrieve(payloadSnapshot.stripeSubscriptionId);
+        snapshot = snapshotFromStripeSubscription(live) ?? payloadSnapshot;
+      } catch (error) {
+        if (event.type !== "customer.subscription.deleted") {
+          console.warn(
+            "[stripe-membership-webhook] subscription retrieve failed; using event payload",
+            error instanceof Error ? error.message : error,
+          );
+        }
+      }
+
       if (!snapshot?.stripeSubscriptionId || !snapshot.stripeSubscriptionStatus) {
         return jsonResponse({ ok: true, skipped: "incomplete_subscription_payload" });
       }
@@ -148,9 +174,12 @@ Deno.serve(async (req) => {
     }
 
     if (event.type === "checkout.session.completed") {
-      const session = event.data.object as { mode?: string };
+      const session = event.data.object as { mode?: string; payment_status?: string };
       if (session.mode && session.mode !== "subscription") {
         return jsonResponse({ ok: true, ignored: true, reason: "non_subscription_checkout" });
+      }
+      if (session.payment_status === "unpaid") {
+        return jsonResponse({ ok: true, skipped: "checkout_unpaid" });
       }
       const checkout = snapshotFromCheckoutSession(event.data.object);
       if (!checkout.stripeSubscriptionId) {

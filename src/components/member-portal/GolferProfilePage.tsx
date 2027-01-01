@@ -47,6 +47,7 @@ import { ProfileTagOrTextList } from "./profile/ProfileTagOrTextList";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { InviteGolfer } from "./InviteGolfer";
 import { MemberRelationshipActions } from "./MemberRelationshipActions";
+import { MembershipBillingPanel } from "./MembershipBillingPanel";
 
 function ProfileEmptyState({ title, hint }: { title: string; hint: string }) {
   return (
@@ -576,6 +577,7 @@ export function GolferProfilePage({
             </div>
 
             <aside className="et-profile-aside">
+              {!isViewingOther ? <MembershipBillingPanel /> : null}
               {!isViewingOther ? <InviteGolfer variant="full" /> : null}
 
               {showGolfSection ? (

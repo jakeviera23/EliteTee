@@ -1,12 +1,15 @@
 /**
  * Stripe webhook signature verification (Deno Edge).
  * Uses Stripe's constructEventAsync with the raw body + Stripe-Signature header.
+ * API version pinned to the EliteTee sandbox/production webhook destination version.
  */
-import Stripe from "npm:stripe@17.7.0";
+import Stripe from "npm:stripe@22.6.2";
+
+export const ELITETEE_STRIPE_API_VERSION = "2026-08-26.dahlia";
 
 export function getStripeClient(secretKey: string) {
   return new Stripe(secretKey, {
-    // Webhook signature verification does not require a pinned API version.
+    apiVersion: ELITETEE_STRIPE_API_VERSION,
     httpClient: Stripe.createFetchHttpClient(),
   });
 }

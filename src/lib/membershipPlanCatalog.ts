@@ -23,10 +23,10 @@ export const FOUNDING_MEMBER_PRICING_NOTE =
 
 export type MembershipPlanOption = {
   interval: MembershipCheckoutInterval;
-  /** Display dollars, e.g. 29 */
+  /** Display dollars, e.g. 40 */
   amountUsd: number;
   label: string;
-  /** e.g. "$29/month" */
+  /** e.g. "$40/month" */
   priceLabel: string;
   /** Annual savings vs 12× monthly, when interval is year; otherwise null */
   annualSavingsUsd: number | null;

@@ -53,7 +53,7 @@ describe("membershipStripeSync", () => {
     });
   });
 
-  it("maps invoice customer/subscription ids", () => {
+  it("maps invoice customer/subscription ids from the pre-Basil shape", () => {
     expect(
       snapshotFromInvoice({
         customer: "cus_inv",
@@ -63,5 +63,40 @@ describe("membershipStripeSync", () => {
       stripeCustomerId: "cus_inv",
       stripeSubscriptionId: "sub_inv",
     });
+  });
+
+  it("maps Dahlia invoice subscription ids from parent.subscription_details", () => {
+    expect(
+      snapshotFromInvoice({
+        customer: "cus_dahlia",
+        parent: {
+          type: "subscription_details",
+          subscription_details: { subscription: "sub_dahlia" },
+        },
+      }),
+    ).toEqual({
+      stripeCustomerId: "cus_dahlia",
+      stripeSubscriptionId: "sub_dahlia",
+    });
+  });
+
+  it("maps Dahlia renewal dates from subscription items", () => {
+    const snapshot = snapshotFromStripeSubscription({
+      id: "sub_dahlia",
+      status: "active",
+      customer: "cus_dahlia",
+      cancel_at_period_end: true,
+      items: {
+        data: [
+          {
+            current_period_end: 1_900_000_000,
+            price: { id: "price_standard_month", product: "prod_elitetee" },
+          },
+        ],
+      },
+    });
+
+    expect(snapshot?.currentPeriodEnd).toBe(new Date(1_900_000_000 * 1000).toISOString());
+    expect(snapshot?.cancelAtPeriodEnd).toBe(true);
   });
 });

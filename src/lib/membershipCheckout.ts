@@ -18,10 +18,10 @@ export type MembershipCheckoutInterval = "month" | "year";
 
 /** Catalog display amounts (USD) — documentation/tests only; never taken from the client. */
 export const MEMBERSHIP_CATALOG_DISPLAY_USD = {
-  founding_month: 29,
+  founding_month: 40,
   founding_year: 299,
-  standard_month: 49,
-  standard_year: 499,
+  standard_month: 40,
+  standard_year: 400,
 } as const;
 
 export const MEMBERSHIP_CHECKOUT_PRICE_ENV_KEYS = {

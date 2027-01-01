@@ -313,6 +313,7 @@ Deno.serve(async (req) => {
         subscription_data: {
           metadata,
         },
+        integration_identifier: `elitetee_membership_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`,
         ...(customerId
           ? { customer: customerId }
           : { customer_email: binding.email }),

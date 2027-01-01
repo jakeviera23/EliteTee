@@ -41,6 +41,11 @@ function metadataProfileId(metadata: unknown): string | null {
   );
 }
 
+function idFromExpandable(value: unknown): string | null {
+  if (typeof value === "string") return asString(value);
+  return asString(asRecord(value)?.id);
+}
+
 function priceFromSubscriptionItem(subscription: Record<string, unknown>): {
   priceId: string | null;
   productId: string | null;
@@ -60,6 +65,42 @@ function priceFromSubscriptionItem(subscription: Record<string, unknown>): {
   };
 }
 
+/**
+ * Dahlia/Basil: billing periods live on subscription items.
+ * Pre-Basil fallback: subscription.current_period_end.
+ */
+function currentPeriodEndFromSubscription(subscription: Record<string, unknown>): string | null {
+  const items = asRecord(subscription.items);
+  const data = items?.data;
+  let latest: number | null = null;
+  if (Array.isArray(data)) {
+    for (const item of data) {
+      const row = asRecord(item);
+      const end = row?.current_period_end;
+      if (typeof end === "number" && Number.isFinite(end)) {
+        latest = latest == null ? end : Math.max(latest, end);
+      }
+    }
+  }
+  if (latest != null) return unixToIso(latest);
+  return unixToIso(subscription.current_period_end);
+}
+
+/**
+ * Dahlia/Basil: invoice.parent.subscription_details.subscription
+ * Pre-Basil fallback: invoice.subscription
+ */
+function subscriptionIdFromInvoice(invoice: Record<string, unknown>): string | null {
+  const parent = asRecord(invoice.parent);
+  const parentType = asString(parent?.type);
+  const details = asRecord(parent?.subscription_details);
+  if (details && (parentType == null || parentType === "subscription_details")) {
+    const fromParent = idFromExpandable(details.subscription);
+    if (fromParent) return fromParent;
+  }
+  return idFromExpandable(invoice.subscription);
+}
+
 /** Map a Stripe Subscription object into our billing snapshot shape. */
 export function snapshotFromStripeSubscription(
   subscription: unknown,
@@ -69,18 +110,15 @@ export function snapshotFromStripeSubscription(
   if (!sub) return null;
 
   const { priceId, productId } = priceFromSubscriptionItem(sub);
-  const customer = sub.customer;
-  const customerId =
-    typeof customer === "string" ? asString(customer) : asString(asRecord(customer)?.id);
 
   return {
     memberProfileId: metadataProfileId(sub.metadata) ?? fallbackProfileId ?? null,
-    stripeCustomerId: customerId,
+    stripeCustomerId: idFromExpandable(sub.customer),
     stripeSubscriptionId: asString(sub.id),
     stripeSubscriptionStatus: asString(sub.status),
     stripePriceId: priceId,
     stripeProductId: productId,
-    currentPeriodEnd: unixToIso(sub.current_period_end),
+    currentPeriodEnd: currentPeriodEndFromSubscription(sub),
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
   };
 }
@@ -95,16 +133,10 @@ export function snapshotFromCheckoutSession(session: unknown): {
   if (!row) {
     return { memberProfileId: null, stripeCustomerId: null, stripeSubscriptionId: null };
   }
-  const customer = row.customer;
-  const subscription = row.subscription;
   return {
     memberProfileId: metadataProfileId(row.metadata),
-    stripeCustomerId:
-      typeof customer === "string" ? asString(customer) : asString(asRecord(customer)?.id),
-    stripeSubscriptionId:
-      typeof subscription === "string"
-        ? asString(subscription)
-        : asString(asRecord(subscription)?.id),
+    stripeCustomerId: idFromExpandable(row.customer),
+    stripeSubscriptionId: idFromExpandable(row.subscription),
   };
 }
 
@@ -114,15 +146,9 @@ export function snapshotFromInvoice(invoice: unknown): {
 } {
   const row = asRecord(invoice);
   if (!row) return { stripeCustomerId: null, stripeSubscriptionId: null };
-  const customer = row.customer;
-  const subscription = row.subscription;
   return {
-    stripeCustomerId:
-      typeof customer === "string" ? asString(customer) : asString(asRecord(customer)?.id),
-    stripeSubscriptionId:
-      typeof subscription === "string"
-        ? asString(subscription)
-        : asString(asRecord(subscription)?.id),
+    stripeCustomerId: idFromExpandable(row.customer),
+    stripeSubscriptionId: subscriptionIdFromInvoice(row),
   };
 }
 

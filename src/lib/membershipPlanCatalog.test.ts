@@ -13,29 +13,29 @@ import {
 } from "./membershipCheckoutReturn";
 
 describe("membership plan catalog display", () => {
-  it("shows founding members $29/$299 only", () => {
+  it("shows founding members $40/$299 only", () => {
     const catalog = buildMembershipPlanCatalog("founding");
     expect(catalog?.options.map((o) => o.amountUsd)).toEqual([
       MEMBERSHIP_CATALOG_DISPLAY_USD.founding_month,
       MEMBERSHIP_CATALOG_DISPLAY_USD.founding_year,
     ]);
     expect(catalog?.foundingLabel).toBe("Founding Member Pricing");
-    expect(catalog?.options.some((o) => o.amountUsd === 49)).toBe(false);
+    expect(catalog?.options.some((o) => o.amountUsd === 400)).toBe(false);
     expect(catalog?.options.find((o) => o.interval === "year")?.annualSavingsLabel).toContain(
-      "$49",
+      "$181",
     );
   });
 
-  it("shows standard applicants $49/$499 only", () => {
+  it("shows standard applicants $40/$400 only", () => {
     const catalog = buildMembershipPlanCatalog("standard");
     expect(catalog?.options.map((o) => o.amountUsd)).toEqual([
       MEMBERSHIP_CATALOG_DISPLAY_USD.standard_month,
       MEMBERSHIP_CATALOG_DISPLAY_USD.standard_year,
     ]);
     expect(catalog?.foundingLabel).toBeNull();
-    expect(catalog?.options.some((o) => o.amountUsd === 29)).toBe(false);
+    expect(catalog?.options.some((o) => o.amountUsd === 299)).toBe(false);
     expect(catalog?.options.find((o) => o.interval === "year")?.annualSavingsLabel).toContain(
-      "$89",
+      "$80",
     );
   });
 

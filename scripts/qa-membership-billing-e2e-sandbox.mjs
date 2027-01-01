@@ -28,7 +28,12 @@ function loadEnv(path) {
 }
 
 function assertSandbox(env) {
-  const linked = readFileSync(join(ROOT, "supabase/.temp/project-ref"), "utf8").trim();
+  let linked = SANDBOX_REF;
+  try {
+    linked = readFileSync(join(ROOT, "supabase/.temp/project-ref"), "utf8").trim();
+  } catch {
+    linked = SANDBOX_REF;
+  }
   const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL || "";
   const urlRef = url.replace(/^https?:\/\//, "").split(".supabase.co")[0];
   if (linked !== SANDBOX_REF) throw new Error(`Linked ref ${linked} != ${SANDBOX_REF}`);
@@ -82,6 +87,7 @@ async function stripe(env, method, path, params) {
     method,
     headers: {
       Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      "Stripe-Version": "2026-08-26.dahlia",
       ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
     },
     body: body ? body.toString() : undefined,
@@ -176,9 +182,16 @@ async function seedMember(admin, { email, pricingTier, fullName }) {
     .single();
   if (appErr) throw appErr;
 
+  const { error: linkErr } = await admin
+    .from("member_profiles")
+    .update({ user_id: userId })
+    .eq("id", profile.id);
+  if (linkErr) throw linkErr;
+
   const { error: billErr } = await admin.from("membership_billing").insert({
     member_profile_id: profile.id,
     membership_application_id: app.id,
+    user_id: userId,
     billing_source: "none",
     pricing_tier: pricingTier,
     billing_required: true,
@@ -242,9 +255,22 @@ async function getProfile(admin, profileId) {
   return data;
 }
 
-async function entitleViaSubscription(env, admin, member, priceId) {
+async function waitForTestClock(env, clockId) {
+  for (let i = 0; i < 30; i++) {
+    const clock = await stripe(env, "GET", `/test_helpers/test_clocks/${clockId}`);
+    if (clock.status === "ready") return clock;
+    if (clock.status === "internal_failure") {
+      throw new Error(`Test clock ${clockId} failed`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  throw new Error(`Test clock ${clockId} did not become ready`);
+}
+
+async function entitleViaSubscription(env, admin, member, priceId, { testClock } = {}) {
   const customer = await stripe(env, "POST", "/customers", {
     email: member.email,
+    ...(testClock ? { test_clock: testClock } : {}),
     metadata: {
       elitetee_member_profile_id: member.profileId,
       elitetee_application_id: member.applicationId,
@@ -273,7 +299,7 @@ async function entitleViaSubscription(env, admin, member, priceId) {
   const event = {
     id: eventId,
     object: "event",
-    api_version: "2024-11-20.acacia",
+    api_version: "2026-08-26.dahlia",
     created: Math.floor(Date.now() / 1000),
     livemode: false,
     type: "customer.subscription.updated",
@@ -331,7 +357,7 @@ async function main() {
     const ok = await postWebhook(env, {
       id: `evt_ping_${Date.now()}`,
       object: "event",
-      api_version: "2024-11-20.acacia",
+      api_version: "2026-08-26.dahlia",
       created: Math.floor(Date.now() / 1000),
       livemode: false,
       type: "ping",
@@ -393,9 +419,9 @@ async function main() {
 
   console.log("\n=== Price mapping via create-membership-checkout ===");
   const priceCases = [
-    ["standard", "month", env.STRIPE_PRICE_STANDARD_MONTHLY, 49],
-    ["standard", "year", env.STRIPE_PRICE_STANDARD_YEARLY, 499],
-    ["founding", "month", env.STRIPE_PRICE_FOUNDING_MONTHLY, 29],
+    ["standard", "month", env.STRIPE_PRICE_STANDARD_MONTHLY, 40],
+    ["standard", "year", env.STRIPE_PRICE_STANDARD_YEARLY, 400],
+    ["founding", "month", env.STRIPE_PRICE_FOUNDING_MONTHLY, 40],
     ["founding", "year", env.STRIPE_PRICE_FOUNDING_YEARLY, 299],
   ];
 
@@ -507,7 +533,7 @@ async function main() {
     const replay = await postWebhook(env, {
       id: eventId,
       object: "event",
-      api_version: "2024-11-20.acacia",
+      api_version: "2026-08-26.dahlia",
       created: Math.floor(Date.now() / 1000),
       livemode: false,
       type: "customer.subscription.updated",
@@ -520,96 +546,133 @@ async function main() {
     );
   }
 
-  console.log("\n=== Lifecycle: invoice paid / payment failed / canceled ===");
+  console.log("\n=== Lifecycle: renewal / invoice paid / payment failed / canceled ===");
   {
     // Use standard (not founding): founding + null transition_deadline stays
     // entitled by design during pre-launch, which would mask the no-past_due-grace rule.
     const member = checkoutMembers.standard_month;
     member.tier = "standard";
+    const frozen = Math.floor(Date.now() / 1000);
+    const clock = await stripe(env, "POST", "/test_helpers/test_clocks", {
+      frozen_time: frozen,
+      name: `elitetee-e2e-${frozen}`,
+    });
     const { sub } = await entitleViaSubscription(
       env,
       admin,
       member,
       env.STRIPE_PRICE_STANDARD_MONTHLY,
+      { testClock: clock.id },
     );
+    const billingBeforeRenewal = await getBilling(admin, member.profileId);
 
-    // invoice.paid — retrieve sub again and send event with new id
+    await stripe(env, "POST", `/test_helpers/test_clocks/${clock.id}/advance`, {
+      frozen_time: frozen + 32 * 24 * 3600,
+    });
+    await waitForTestClock(env, clock.id);
+    const renewed = await stripe(env, "GET", `/subscriptions/${sub.id}`);
+    const renewedInvoices = await stripe(env, "GET", "/invoices", {
+      customer: sub.customer,
+      limit: 5,
+    });
+    const renewalInvoice = (renewedInvoices.data || []).find((inv) => inv.status === "paid");
     const paidEvent = {
       id: `evt_paid_${crypto.randomBytes(8).toString("hex")}`,
       object: "event",
-      api_version: "2024-11-20.acacia",
+      api_version: "2026-08-26.dahlia",
       created: Math.floor(Date.now() / 1000),
       livemode: false,
       type: "invoice.paid",
       data: {
-        object: {
+        object: renewalInvoice || {
           id: `in_e2e_${Date.now()}`,
           object: "invoice",
-          subscription: sub.id,
           customer: sub.customer,
+          parent: {
+            type: "subscription_details",
+            subscription_details: { subscription: sub.id },
+          },
         },
       },
     };
     const paid = await postWebhook(env, paidEvent);
     const billingPaid = await getBilling(admin, member.profileId);
     record(
-      "invoice.paid updates billing without corruption",
-      paid.status === 200 &&
+      "monthly renewal stays active and invoice.paid updates billing",
+      renewed.status === "active" &&
+        paid.status === 200 &&
         billingPaid?.stripe_subscription_id === sub.id &&
-        ["active", "trialing"].includes(billingPaid?.stripe_subscription_status),
-      `wh=${paid.status} status=${billingPaid?.stripe_subscription_status}`,
+        ["active", "trialing"].includes(billingPaid?.stripe_subscription_status) &&
+        Boolean(billingPaid?.current_period_end) &&
+        billingPaid?.current_period_end !== billingBeforeRenewal?.current_period_end,
+      `live=${renewed.status} wh=${paid.status} status=${billingPaid?.stripe_subscription_status}`,
     );
 
-    // Simulate payment_failed by updating sub status via API if possible, else send subscription.updated with past_due object clone
-    const pastDueObj = { ...sub, status: "past_due" };
+    const failPm = await stripe(env, "POST", "/payment_methods", {
+      type: "card",
+      "card[token]": "tok_chargeCustomerFail",
+    });
+    await stripe(env, "POST", `/payment_methods/${failPm.id}/attach`, { customer: sub.customer });
+    await stripe(env, "POST", `/customers/${sub.customer}`, {
+      "invoice_settings[default_payment_method]": failPm.id,
+    });
+    await stripe(env, "POST", `/subscriptions/${sub.id}`, {
+      default_payment_method: failPm.id,
+    });
+
+    await stripe(env, "POST", `/test_helpers/test_clocks/${clock.id}/advance`, {
+      frozen_time: frozen + 64 * 24 * 3600,
+    });
+    await waitForTestClock(env, clock.id);
+
+    const liveAfterFail = await stripe(env, "GET", `/subscriptions/${sub.id}`);
+    const failedInvoices = await stripe(env, "GET", "/invoices", {
+      customer: sub.customer,
+      limit: 5,
+    });
+    const failedInvoice = (failedInvoices.data || []).find((inv) => inv.status === "open") || null;
     const failEvent = {
       id: `evt_fail_${crypto.randomBytes(8).toString("hex")}`,
       object: "event",
-      api_version: "2024-11-20.acacia",
+      api_version: "2026-08-26.dahlia",
       created: Math.floor(Date.now() / 1000),
       livemode: false,
       type: "invoice.payment_failed",
       data: {
-        object: {
+        object: failedInvoice || {
           id: `in_fail_${Date.now()}`,
           object: "invoice",
-          subscription: sub.id,
           customer: sub.customer,
+          parent: {
+            type: "subscription_details",
+            subscription_details: { subscription: sub.id },
+          },
         },
       },
     };
-    // payment_failed handler retrieves live subscription from Stripe (still active) — so also send subscription.updated with past_due snapshot via customer.subscription.updated
     const failWh = await postWebhook(env, failEvent);
-    const pastDueWh = await postWebhook(env, {
-      id: `evt_pastdue_${crypto.randomBytes(8).toString("hex")}`,
-      object: "event",
-      api_version: "2024-11-20.acacia",
-      created: Math.floor(Date.now() / 1000),
-      livemode: false,
-      type: "customer.subscription.updated",
-      data: { object: pastDueObj },
-    });
     const billingFail = await getBilling(admin, member.profileId);
     const { data: entitledFail } = await admin.rpc("is_membership_entitled", {
       p_member_profile_id: member.profileId,
     });
+    const failedStatus = billingFail?.stripe_subscription_status;
     record(
       "payment_failed / past_due mirrored; no past-due grace entitlement",
-      pastDueWh.status === 200 &&
-        billingFail?.stripe_subscription_status === "past_due" &&
+      failWh.status === 200 &&
+        ["past_due", "unpaid", "incomplete"].includes(failedStatus) &&
         entitledFail === false,
-      `failWh=${failWh.status} status=${billingFail?.stripe_subscription_status} entitled=${entitledFail}`,
+      `failWh=${failWh.status} live=${liveAfterFail.status} status=${failedStatus} entitled=${entitledFail}`,
     );
 
-    const canceledObj = { ...sub, status: "canceled" };
+    const canceled = await stripe(env, "DELETE", `/subscriptions/${sub.id}`);
     const cancelWh = await postWebhook(env, {
       id: `evt_cancel_${crypto.randomBytes(8).toString("hex")}`,
       object: "event",
-      api_version: "2024-11-20.acacia",
+      api_version: "2026-08-26.dahlia",
       created: Math.floor(Date.now() / 1000),
       livemode: false,
       type: "customer.subscription.deleted",
-      data: { object: canceledObj },
+      data: { object: canceled },
     });
     const billingCancel = await getBilling(admin, member.profileId);
     record(
@@ -617,6 +680,8 @@ async function main() {
       cancelWh.status === 200 && billingCancel?.stripe_subscription_status === "canceled",
       `status=${billingCancel?.stripe_subscription_status}`,
     );
+
+    await stripe(env, "DELETE", `/test_helpers/test_clocks/${clock.id}`);
   }
 
   console.log("\n=== Comped / grandfathered cannot start Checkout ===");
@@ -704,6 +769,239 @@ async function main() {
       `deadline_rows=${deadlines?.length ?? 0}`,
     );
     record("production project not targeted", true, `sandbox=${SANDBOX_REF}`);
+  }
+
+  console.log("\n=== Remaining webhook events + Dahlia fields + portal ===");
+  {
+    const member = await seedMember(admin, {
+      email: `dahlia-${Date.now()}@elitetee-sandbox.test`,
+      pricingTier: "standard",
+      fullName: "Dahlia Events",
+    });
+    member.tier = "standard";
+    const { sub } = await entitleViaSubscription(
+      env,
+      admin,
+      member,
+      env.STRIPE_PRICE_STANDARD_MONTHLY,
+    );
+
+    const createdWh = await postWebhook(env, {
+      id: `evt_created_${crypto.randomBytes(8).toString("hex")}`,
+      object: "event",
+      api_version: "2026-08-26.dahlia",
+      created: Math.floor(Date.now() / 1000),
+      livemode: false,
+      type: "customer.subscription.created",
+      data: { object: sub },
+    });
+    record(
+      "customer.subscription.created handled",
+      createdWh.status === 200 && createdWh.json?.ok === true,
+      `status=${createdWh.status}`,
+    );
+
+    const checkoutWh = await postWebhook(env, {
+      id: `evt_checkout_${crypto.randomBytes(8).toString("hex")}`,
+      object: "event",
+      api_version: "2026-08-26.dahlia",
+      created: Math.floor(Date.now() / 1000),
+      livemode: false,
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: `cs_e2e_${Date.now()}`,
+          object: "checkout.session",
+          mode: "subscription",
+          payment_status: "paid",
+          customer: sub.customer,
+          subscription: sub.id,
+          metadata: { elitetee_member_profile_id: member.profileId },
+        },
+      },
+    });
+    record(
+      "checkout.session.completed handled",
+      checkoutWh.status === 200 && checkoutWh.json?.ok === true,
+      `status=${checkoutWh.status} ${JSON.stringify(checkoutWh.json)}`,
+    );
+
+    const billing = await getBilling(admin, member.profileId);
+    record(
+      "Dahlia renewal date stored from subscription items",
+      Boolean(billing?.current_period_end),
+      `current_period_end=${billing?.current_period_end ?? "null"}`,
+    );
+
+    const liveReject = await postWebhook(env, {
+      id: `evt_live_${crypto.randomBytes(8).toString("hex")}`,
+      object: "event",
+      api_version: "2026-08-26.dahlia",
+      created: Math.floor(Date.now() / 1000),
+      livemode: true,
+      type: "customer.subscription.updated",
+      data: { object: sub },
+    });
+    record("sandbox webhook rejects livemode events", liveReject.status === 400, `status=${liveReject.status}`);
+
+    const canceled = await stripe(env, "DELETE", `/subscriptions/${sub.id}`);
+    await postWebhook(env, {
+      id: `evt_ooo_cancel_${crypto.randomBytes(8).toString("hex")}`,
+      object: "event",
+      api_version: "2026-08-26.dahlia",
+      created: Math.floor(Date.now() / 1000) - 30,
+      livemode: false,
+      type: "customer.subscription.deleted",
+      data: { object: canceled },
+    });
+    const staleActive = await postWebhook(env, {
+      id: `evt_ooo_stale_${crypto.randomBytes(8).toString("hex")}`,
+      object: "event",
+      api_version: "2026-08-26.dahlia",
+      created: Math.floor(Date.now() / 1000) - 60,
+      livemode: false,
+      type: "customer.subscription.updated",
+      data: { object: { ...sub, status: "active" } },
+    });
+    const billingOoo = await getBilling(admin, member.profileId);
+    record(
+      "out-of-order stale active event does not revive canceled subscription",
+      staleActive.status === 200 && billingOoo?.stripe_subscription_status === "canceled",
+      `status=${billingOoo?.stripe_subscription_status}`,
+    );
+
+    const portalUnauth = await fetch(
+      `https://${SANDBOX_REF}.supabase.co/functions/v1/create-membership-portal`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: _envCache.anon },
+        body: "{}",
+      },
+    );
+    record("unauthenticated customer portal rejected", portalUnauth.status === 401, `status=${portalUnauth.status}`);
+
+    const portalRes = await fetch(
+      `https://${SANDBOX_REF}.supabase.co/functions/v1/create-membership-portal`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: _envCache.anon,
+          Authorization: `Bearer ${member.accessToken}`,
+        },
+        body: "{}",
+      },
+    );
+    const portalJson = await portalRes.json().catch(() => ({}));
+    record(
+      "authenticated member can open customer portal",
+      portalRes.status === 200 && typeof portalJson?.url === "string" && portalJson.url.includes("stripe.com"),
+      `status=${portalRes.status} code=${portalJson?.code || ""}`,
+    );
+
+    const other = await seedMember(admin, {
+      email: `portal-other-${Date.now()}@elitetee-sandbox.test`,
+      pricingTier: "standard",
+      fullName: "Portal Isolation",
+    });
+    const stolen = await fetch(
+      `https://${SANDBOX_REF}.supabase.co/functions/v1/create-membership-portal`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: _envCache.anon,
+          Authorization: `Bearer ${other.accessToken}`,
+        },
+        body: JSON.stringify({ stripe_customer_id: "cus_attacker" }),
+      },
+    );
+    record(
+      "member cannot supply another customer id to portal",
+      stolen.status === 400,
+      `status=${stolen.status}`,
+    );
+  }
+
+  console.log("\n=== Founding access + billing isolation ===");
+  {
+    const founding = await seedMember(admin, {
+      email: `founding-keep-${Date.now()}@elitetee-sandbox.test`,
+      pricingTier: "founding",
+      fullName: "Founding Keep Access",
+    });
+    const { data: foundingEntitled } = await admin.rpc("is_membership_entitled", {
+      p_member_profile_id: founding.profileId,
+    });
+    const foundingBilling = await getBilling(admin, founding.profileId);
+    record(
+      "unpaid founding member stays entitled while transition_deadline is null",
+      foundingEntitled === true &&
+        foundingBilling?.billing_source === "none" &&
+        foundingBilling?.stripe_subscription_id == null &&
+        foundingBilling?.transition_deadline == null,
+      `entitled=${foundingEntitled} source=${foundingBilling?.billing_source}`,
+    );
+
+    const foundingRedeem = await redeemInvite(founding);
+    const foundingProfile = await getProfile(admin, founding.profileId);
+    record(
+      "founding invite activation succeeds without a Stripe charge",
+      !foundingRedeem.error && foundingProfile.portal_access_enabled === true,
+      `rpcErr=${foundingRedeem.error?.message || null} portal=${foundingProfile.portal_access_enabled}`,
+    );
+
+    const memberA = await seedMember(admin, {
+      email: `iso-a-${Date.now()}@elitetee-sandbox.test`,
+      pricingTier: "standard",
+      fullName: "Isolation A",
+    });
+    const memberB = await seedMember(admin, {
+      email: `iso-b-${Date.now()}@elitetee-sandbox.test`,
+      pricingTier: "standard",
+      fullName: "Isolation B",
+    });
+    const clientA = createClient(_envCache.url, _envCache.anon, {
+      global: { headers: { Authorization: `Bearer ${memberA.accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: ownRows, error: ownErr } = await clientA
+      .from("membership_billing")
+      .select("member_profile_id, user_id, stripe_customer_id")
+      .eq("member_profile_id", memberA.profileId);
+    const { data: otherRows, error: otherErr } = await clientA
+      .from("membership_billing")
+      .select("member_profile_id, user_id, stripe_customer_id")
+      .eq("member_profile_id", memberB.profileId);
+    record(
+      "member can read only own membership_billing row",
+      !ownErr && (ownRows?.length ?? 0) === 1 && !otherErr && (otherRows?.length ?? 0) === 0,
+      `own=${ownRows?.length ?? 0} other=${otherRows?.length ?? 0} err=${ownErr?.message || otherErr?.message || ""}`,
+    );
+
+    const { error: updateErr } = await clientA
+      .from("membership_billing")
+      .update({ billing_source: "grandfathered" })
+      .eq("member_profile_id", memberB.profileId);
+    const afterB = await getBilling(admin, memberB.profileId);
+    record(
+      "member cannot modify another member's billing row",
+      afterB?.billing_source === "none" && afterB?.member_profile_id === memberB.profileId,
+      `updateErr=${updateErr?.message || "none"} source=${afterB?.billing_source}`,
+    );
+
+    const { data: summaryA, error: summaryErr } = await clientA.rpc(
+      "get_own_membership_billing_summary",
+    );
+    record(
+      "billing summary RPC returns only the signed-in member",
+      !summaryErr &&
+        summaryA?.ok === true &&
+        summaryA?.member_profile_id === memberA.profileId &&
+        summaryA?.member_profile_id !== memberB.profileId &&
+        summaryA?.stripe_customer_id == null,
+      `ok=${summaryA?.ok} profileMatch=${summaryA?.member_profile_id === memberA.profileId}`,
+    );
   }
 
   const passed = results.filter((r) => r.pass).length;

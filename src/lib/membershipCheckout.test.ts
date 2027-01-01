@@ -12,15 +12,15 @@ import {
 
 /** Sandbox Price IDs used in tests — stand in for the four catalog prices. */
 const SANDBOX_PRICES = {
-  foundingMonthly: "price_sandbox_founding_monthly_29",
+  foundingMonthly: "price_sandbox_founding_monthly_40",
   foundingYearly: "price_sandbox_founding_yearly_299",
-  standardMonthly: "price_sandbox_standard_monthly_49",
-  standardYearly: "price_sandbox_standard_yearly_499",
+  standardMonthly: "price_sandbox_standard_monthly_40",
+  standardYearly: "price_sandbox_standard_yearly_400",
 } as const;
 
 describe("resolveMembershipCheckoutPriceId", () => {
-  it("maps founding monthly to the $29 sandbox price", () => {
-    expect(MEMBERSHIP_CATALOG_DISPLAY_USD.founding_month).toBe(29);
+  it("maps founding monthly to the $40 sandbox price", () => {
+    expect(MEMBERSHIP_CATALOG_DISPLAY_USD.founding_month).toBe(40);
     expect(
       resolveMembershipCheckoutPriceId({
         pricingTier: "founding",
@@ -41,8 +41,8 @@ describe("resolveMembershipCheckoutPriceId", () => {
     ).toBe(SANDBOX_PRICES.foundingYearly);
   });
 
-  it("maps standard monthly to the $49 sandbox price", () => {
-    expect(MEMBERSHIP_CATALOG_DISPLAY_USD.standard_month).toBe(49);
+  it("maps standard monthly to the $40 sandbox price", () => {
+    expect(MEMBERSHIP_CATALOG_DISPLAY_USD.standard_month).toBe(40);
     expect(
       resolveMembershipCheckoutPriceId({
         pricingTier: "standard",
@@ -52,8 +52,8 @@ describe("resolveMembershipCheckoutPriceId", () => {
     ).toBe(SANDBOX_PRICES.standardMonthly);
   });
 
-  it("maps standard annual to the $499 sandbox price", () => {
-    expect(MEMBERSHIP_CATALOG_DISPLAY_USD.standard_year).toBe(499);
+  it("maps standard annual to the $400 sandbox price", () => {
+    expect(MEMBERSHIP_CATALOG_DISPLAY_USD.standard_year).toBe(400);
     expect(
       resolveMembershipCheckoutPriceId({
         pricingTier: "standard",
