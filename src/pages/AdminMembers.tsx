@@ -6,6 +6,10 @@ import { AdminCoursesLocationPanel } from "../components/admin/AdminCoursesLocat
 import { AdminApplicationsPanel } from "../components/admin/AdminApplicationsPanel";
 import { AdminInvitesPanel } from "../components/admin/AdminInvitesPanel";
 import { AdminMemberDirectory } from "../components/admin/AdminMemberDirectory";
+import {
+  AdminMembershipBillingModal,
+  type AdminMembershipFreeAction,
+} from "../components/admin/AdminMembershipBillingModal";
 import { AdminMetricGrid } from "../components/admin/AdminMetricGrid";
 import { AdminNav } from "../components/admin/AdminNav";
 import { AdminModerationPanel } from "../components/admin/AdminModerationPanel";
@@ -51,6 +55,12 @@ import {
   copyInviteLinkToClipboard,
   getApplicationInviteLink,
 } from "../lib/membershipInvites";
+import {
+  fetchMembershipBillingForAdmin,
+  setMembershipComped,
+  setMembershipGrandfathered,
+  type AdminMembershipBillingRow,
+} from "../lib/membershipAdminBilling";
 import {
   AUTH_USER_ID_LINKING_NOTE,
   createMemberProfile,
@@ -161,6 +171,15 @@ export function AdminMembers() {
   const [pendingLoadWarning, setPendingLoadWarning] = useState<string | null>(null);
   const [approvedLoadWarning, setApprovedLoadWarning] = useState<string | null>(null);
   const [inviteActionId, setInviteActionId] = useState<string | null>(null);
+  const [billingByProfileId, setBillingByProfileId] = useState<
+    Record<string, AdminMembershipBillingRow>
+  >({});
+  const [billingModal, setBillingModal] = useState<{
+    member: AdminMemberRow;
+    action: AdminMembershipFreeAction;
+  } | null>(null);
+  const [billingActionPendingId, setBillingActionPendingId] = useState<string | null>(null);
+  const [billingActionError, setBillingActionError] = useState<string | null>(null);
   const [aiDashboard, setAiDashboard] = useState<AiAdminDashboard | null>(null);
   const [aiLoadError, setAiLoadError] = useState<string | null>(null);
   const [isLoadingAi, setIsLoadingAi] = useState(true);
@@ -196,6 +215,19 @@ export function AdminMembers() {
 
     setDashboardCounts(counts);
     setAllMembers(members.data);
+
+    const billingResult = await fetchMembershipBillingForAdmin(
+      members.data.map((member) => member.id),
+    );
+    if (billingResult.error) {
+      logAdminQueryError("refreshAdminData.membershipBilling", billingResult.error);
+    }
+    const billingMap: Record<string, AdminMembershipBillingRow> = {};
+    for (const row of billingResult.data) {
+      billingMap[row.member_profile_id] = row;
+    }
+    setBillingByProfileId(billingMap);
+
     const [pendingWithReferrers, approvedWithReferrers] = await Promise.all([
       enrichApplicationsWithReferrers(pending.data),
       enrichApplicationsWithReferrers(approved.data),
@@ -661,17 +693,32 @@ export function AdminMembers() {
 
         {activeTab === "members" ? (
           <div className="et-admin-stack">
+            {successMessage ? (
+              <p className="et-admin-alert et-admin-alert--success" role="status">
+                {successMessage}
+              </p>
+            ) : null}
             <AdminMemberDirectory
               members={filteredMembers}
               approvedApplications={approvedApplications}
+              billingByProfileId={billingByProfileId}
               isLoading={isLoadingDashboard}
               search={memberSearch}
               filter={memberFilter}
+              billingActionPendingId={billingActionPendingId}
               onSearchChange={setMemberSearch}
               onFilterChange={setMemberFilter}
               onCopyInviteLink={(application) => void handleCopyInviteLink(application)}
               onCopyInvitationEmail={(application) => void handleCopyInvitationEmail(application)}
               onViewInvitation={handleViewInvitation}
+              onCompMembership={(member) => {
+                setBillingActionError(null);
+                setBillingModal({ member, action: "comp" });
+              }}
+              onGrandfatherMembership={(member) => {
+                setBillingActionError(null);
+                setBillingModal({ member, action: "grandfather" });
+              }}
             />
 
             <section className="et-admin-section" aria-labelledby="create-member-heading">
@@ -976,6 +1023,58 @@ export function AdminMembers() {
           invitationEmailDraft={invitationDraft.invitationEmailDraft}
           invitationLink={invitationDraft.invitationLink}
           onClose={() => setInvitationDraft(null)}
+        />
+      ) : null}
+
+      {billingModal ? (
+        <AdminMembershipBillingModal
+          member={billingModal.member}
+          billing={billingByProfileId[billingModal.member.id] ?? null}
+          action={billingModal.action}
+          isSubmitting={billingActionPendingId === billingModal.member.id}
+          errorMessage={billingActionError}
+          onClose={() => {
+            if (billingActionPendingId) return;
+            setBillingModal(null);
+            setBillingActionError(null);
+          }}
+          onSubmitComp={({ reason, expiresAt }) => {
+            void (async () => {
+              setBillingActionPendingId(billingModal.member.id);
+              setBillingActionError(null);
+              const result = await setMembershipComped({
+                memberProfileId: billingModal.member.id,
+                reason,
+                expiresAt,
+              });
+              setBillingActionPendingId(null);
+              if (result.error) {
+                setBillingActionError(result.error.message);
+                return;
+              }
+              setBillingModal(null);
+              setSuccessMessage(`Comped membership for ${billingModal.member.full_name}.`);
+              await refreshAdminData();
+            })();
+          }}
+          onSubmitGrandfather={({ reason }) => {
+            void (async () => {
+              setBillingActionPendingId(billingModal.member.id);
+              setBillingActionError(null);
+              const result = await setMembershipGrandfathered({
+                memberProfileId: billingModal.member.id,
+                reason,
+              });
+              setBillingActionPendingId(null);
+              if (result.error) {
+                setBillingActionError(result.error.message);
+                return;
+              }
+              setBillingModal(null);
+              setSuccessMessage(`Grandfathered membership for ${billingModal.member.full_name}.`);
+              await refreshAdminData();
+            })();
+          }}
         />
       ) : null}
     </div>

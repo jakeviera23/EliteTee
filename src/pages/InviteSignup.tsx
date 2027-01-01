@@ -1,5 +1,6 @@
-import { FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { MembershipPlanSelection } from "../components/MembershipPlanSelection";
 import {
   fetchMembershipInviteByToken,
   type MembershipInvitePreview,
@@ -8,6 +9,22 @@ import {
   storePendingInviteToken,
 } from "../lib/membershipInviteRedemption";
 import { finishInviteActivationAfterAuth } from "../lib/inviteCompletion";
+import {
+  CHECKOUT_CANCELED_MESSAGE,
+  CHECKOUT_CONFIRMING_MESSAGE,
+  CHECKOUT_PENDING_CONFIRMATION_MESSAGE,
+  shouldShowMembershipPlanSelection,
+} from "../lib/inviteMembershipPaymentFlow";
+import {
+  createMembershipCheckoutSession,
+  type MembershipCheckoutInterval,
+} from "../lib/membershipCheckout";
+import {
+  fetchMembershipCheckoutPlanContext,
+  parseCheckoutReturnParam,
+  waitForCheckoutEntitlementThenActivate,
+} from "../lib/membershipCheckoutReturn";
+import { resolvePlanCatalogFromServerTier, type MembershipPlanCatalog } from "../lib/membershipPlanCatalog";
 import {
   establishInviteSignupSession,
   INVITE_SIGNUP_SIGN_IN_TO_FINISH_LEAD,
@@ -36,11 +53,19 @@ import {
 } from "../lib/termsOfUse";
 import { AgeAttestationCheckbox } from "../components/AgeAttestationCheckbox";
 import { TermsAcceptanceCheckbox } from "../components/TermsAcceptanceCheckbox";
+import { invitationApprovalLead, invitationEyebrow } from "../lib/invitationCopy";
 import "../inside-elitetee.css";
+
+type InviteSurface =
+  | { kind: "signup" }
+  | { kind: "plan"; catalog: MembershipPlanCatalog }
+  | { kind: "confirming" }
+  | { kind: "checkout_pending"; catalog: MembershipPlanCatalog | null };
 
 export function InviteSignup() {
   const navigate = useNavigate();
   const { token = "" } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [invite, setInvite] = useState<MembershipInvitePreview | null>(null);
   const [isLoadingInvite, setIsLoadingInvite] = useState(true);
   const [inviteInvalid, setInviteInvalid] = useState(false);
@@ -58,11 +83,94 @@ export function InviteSignup() {
   const [confirmedAge, setConfirmedAge] = useState(false);
   const [showTermsError, setShowTermsError] = useState(false);
   const [showAgeError, setShowAgeError] = useState(false);
+  const [surface, setSurface] = useState<InviteSurface>({ kind: "signup" });
+  const [planCanceledMessage, setPlanCanceledMessage] = useState<string | null>(null);
+  const [checkoutInterval, setCheckoutInterval] = useState<MembershipCheckoutInterval | null>(
+    null,
+  );
+  const [isStartingCheckout, setIsStartingCheckout] = useState(false);
 
   const sessionConflict =
     invite && activeSessionEmail
       ? inviteSignupSessionConflict(activeSessionEmail, invite.email)
       : null;
+  const inviteCopyInput = invite
+    ? {
+        pricingTier: invite.pricing_tier,
+        billingRequired: invite.billing_required,
+        foundingMemberNumber: invite.founding_member_number,
+      }
+    : null;
+  const inviteLead = inviteCopyInput ? invitationApprovalLead(inviteCopyInput) : null;
+
+  const enterPlanSelection = useCallback(async (options?: { canceled?: boolean }) => {
+    const { data: planContext } = await fetchMembershipCheckoutPlanContext();
+    const catalog = resolvePlanCatalogFromServerTier(planContext?.pricing_tier);
+    if (!catalog) {
+      setSubmitError(
+        "We could not load membership plans for your account. Contact membership@elitetee.club.",
+      );
+      setSurface({ kind: "signup" });
+      return;
+    }
+    setPlanCanceledMessage(options?.canceled ? CHECKOUT_CANCELED_MESSAGE : null);
+    setSubmitError(null);
+    setSurface({ kind: "plan", catalog });
+  }, []);
+
+  const finishActivatedMember = useCallback(
+    async (normalizedEmail: string) => {
+      clearLegacySharedProfileExtras();
+
+      const {
+        data: { user },
+      } = await supabase!.auth.getUser();
+
+      if (user?.id && invite?.handicap?.trim()) {
+        const { data: profile } = await fetchOwnMemberProfile();
+        if (profile) {
+          await updateOwnMemberProfile({
+            ...memberProfileToSelfUpdate(profile),
+            handicap: invite.handicap.trim(),
+          });
+        }
+      }
+
+      if (import.meta.env.DEV) {
+        console.info("[InviteSignup] invite redeemed for member profile", {
+          email: normalizedEmail,
+          foundingMemberNumber: invite?.founding_member_number,
+        });
+      }
+
+      navigate("/member-portal", { replace: true });
+    },
+    [invite, navigate],
+  );
+
+  const handleActivationOutcome = useCallback(
+    async (normalizedEmail: string) => {
+      const activation = await finishInviteActivationAfterAuth({ inviteToken: token });
+      if (activation.ok) {
+        await finishActivatedMember(normalizedEmail);
+        return true;
+      }
+
+      if (activation.reason === "payment_required") {
+        await enterPlanSelection();
+        return false;
+      }
+
+      setUiState({
+        kind: "activation_recovery",
+        message: activation.message,
+      });
+      setSubmitError(activation.message);
+      setSurface({ kind: "signup" });
+      return false;
+    },
+    [enterPlanSelection, finishActivatedMember, token],
+  );
 
   useEffect(() => {
     let active = true;
@@ -151,25 +259,25 @@ export function InviteSignup() {
       const sessionEmail = session.user.email.trim().toLowerCase();
       if (sessionEmail !== invite.email.trim().toLowerCase()) return;
 
-      void (async () => {
-        const activation = await finishInviteActivationAfterAuth({ inviteToken: token });
-        if (!activation.ok) return;
-
-        clearLegacySharedProfileExtras();
-        navigate("/member-portal", { replace: true });
-      })();
+      void handleActivationOutcome(sessionEmail);
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [invite, navigate, token]);
+  }, [handleActivationOutcome, invite, token]);
 
   useEffect(() => {
     let active = true;
 
     async function redeemInviteForExistingSession() {
       if (!invite || !token.trim() || !isSupabaseConfigured || !supabase) return;
+
+      const checkoutReturn = parseCheckoutReturnParam(searchParams);
+      if (checkoutReturn !== "none") {
+        // Dedicated checkout-return effect owns this path.
+        return;
+      }
 
       const {
         data: { session },
@@ -183,15 +291,25 @@ export function InviteSignup() {
       const activation = await finishInviteActivationAfterAuth({ inviteToken: token });
       if (!active) return;
 
-      if (!activation.ok) {
-        if (activation.redemption?.error && import.meta.env.DEV) {
-          console.error("[InviteSignup] invite redemption failed", activation.redemption.error);
-        }
+      if (activation.ok) {
+        clearLegacySharedProfileExtras();
+        navigate("/member-portal", { replace: true });
         return;
       }
 
-      clearLegacySharedProfileExtras();
-      navigate("/member-portal", { replace: true });
+      if (
+        shouldShowMembershipPlanSelection({
+          activation,
+          planContext: null,
+        })
+      ) {
+        await enterPlanSelection();
+        return;
+      }
+
+      if (activation.redemption?.error && import.meta.env.DEV) {
+        console.error("[InviteSignup] invite redemption failed", activation.redemption.error);
+      }
     }
 
     void redeemInviteForExistingSession();
@@ -199,7 +317,73 @@ export function InviteSignup() {
     return () => {
       active = false;
     };
-  }, [invite, navigate, token]);
+  }, [enterPlanSelection, invite, navigate, searchParams, token]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function handleCheckoutReturn() {
+      if (!invite || !token.trim() || !isSupabaseConfigured || !supabase) return;
+
+      const checkoutReturn = parseCheckoutReturnParam(searchParams);
+      if (checkoutReturn === "none") return;
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!active || !session?.user?.email) return;
+
+      const sessionEmail = session.user.email.trim().toLowerCase();
+      if (sessionEmail !== invite.email.trim().toLowerCase()) return;
+
+      // Clear the UX-only query param so refresh does not re-enter the same branch forever.
+      setSearchParams({}, { replace: true });
+
+      if (checkoutReturn === "cancel") {
+        await enterPlanSelection({ canceled: true });
+        return;
+      }
+
+      // checkout=success — never grant access from the query param; poll server entitlement.
+      setSurface({ kind: "confirming" });
+      setSubmitInfo(CHECKOUT_CONFIRMING_MESSAGE);
+      setSubmitError(null);
+
+      const result = await waitForCheckoutEntitlementThenActivate({
+        inviteToken: token,
+      });
+      if (!active) return;
+
+      if (result.status === "activated") {
+        await finishActivatedMember(sessionEmail);
+        return;
+      }
+
+      if (result.status === "failed") {
+        setSubmitError(result.message);
+        await enterPlanSelection();
+        return;
+      }
+
+      const { data: planContext } = await fetchMembershipCheckoutPlanContext();
+      const catalog = resolvePlanCatalogFromServerTier(planContext?.pricing_tier);
+      setSurface({ kind: "checkout_pending", catalog });
+      setSubmitInfo(CHECKOUT_PENDING_CONFIRMATION_MESSAGE);
+    }
+
+    void handleCheckoutReturn();
+
+    return () => {
+      active = false;
+    };
+  }, [
+    enterPlanSelection,
+    finishActivatedMember,
+    invite,
+    searchParams,
+    setSearchParams,
+    token,
+  ]);
 
   async function handleSignOutAndContinue() {
     if (!supabase || isSigningOutSession) return;
@@ -248,41 +432,52 @@ export function InviteSignup() {
       return false;
     }
 
-    const activation = await finishInviteActivationAfterAuth({ inviteToken: token });
-    if (!activation.ok) {
-      setUiState({
-        kind: "activation_recovery",
-        message: activation.message,
-      });
-      setSubmitError(activation.message);
-      return false;
-    }
+    return handleActivationOutcome(normalizedEmail);
+  }
 
-    clearLegacySharedProfileExtras();
+  async function handleSelectPlanInterval(interval: MembershipCheckoutInterval) {
+    setSubmitError(null);
+    setPlanCanceledMessage(null);
+    setIsStartingCheckout(true);
+    setCheckoutInterval(interval);
+    storePendingInviteToken(token);
 
-    const {
-      data: { user },
-    } = await supabase!.auth.getUser();
-
-    if (user?.id && invite?.handicap?.trim()) {
-      const { data: profile } = await fetchOwnMemberProfile();
-      if (profile) {
-        await updateOwnMemberProfile({
-          ...memberProfileToSelfUpdate(profile),
-          handicap: invite.handicap.trim(),
-        });
+    try {
+      const result = await createMembershipCheckoutSession(interval);
+      if (!result.ok || !result.url) {
+        setSubmitError(result.ok === false ? result.error : "Checkout could not be started.");
+        return;
       }
+      window.location.assign(result.url);
+    } catch {
+      setSubmitError("Checkout could not be started. Please try again in a moment.");
+    } finally {
+      setIsStartingCheckout(false);
+      setCheckoutInterval(null);
+    }
+  }
+
+  async function handleRetryCheckoutConfirmation() {
+    if (!invite) return;
+    setSurface({ kind: "confirming" });
+    setSubmitInfo(CHECKOUT_CONFIRMING_MESSAGE);
+    setSubmitError(null);
+
+    const result = await waitForCheckoutEntitlementThenActivate({ inviteToken: token });
+    if (result.status === "activated") {
+      await finishActivatedMember(invite.email.trim().toLowerCase());
+      return;
+    }
+    if (result.status === "failed") {
+      setSubmitError(result.message);
+      await enterPlanSelection();
+      return;
     }
 
-    if (import.meta.env.DEV) {
-      console.info("[InviteSignup] invite redeemed for member profile", {
-        email: normalizedEmail,
-        foundingMemberNumber: invite?.founding_member_number,
-      });
-    }
-
-    navigate("/member-portal", { replace: true });
-    return true;
+    const { data: planContext } = await fetchMembershipCheckoutPlanContext();
+    const catalog = resolvePlanCatalogFromServerTier(planContext?.pricing_tier);
+    setSurface({ kind: "checkout_pending", catalog });
+    setSubmitInfo(CHECKOUT_PENDING_CONFIRMATION_MESSAGE);
   }
 
   async function handleSignInToFinish(event: FormEvent<HTMLFormElement>) {
@@ -447,7 +642,10 @@ export function InviteSignup() {
       </header>
 
       <main className="invite-main">
-        <section className="invite-card" aria-labelledby="invite-heading">
+        <section
+          className={`invite-card${surface.kind === "plan" || surface.kind === "checkout_pending" ? " invite-card--plan" : ""}`}
+          aria-labelledby="invite-heading"
+        >
           {isLoadingInvite ? (
             <p className="invite-status">Loading your invitation...</p>
           ) : inviteInvalid || !invite ? (
@@ -462,14 +660,76 @@ export function InviteSignup() {
                 Back to sign in
               </Link>
             </>
+          ) : surface.kind === "confirming" ? (
+            <>
+              <p className="invite-eyebrow">EliteTee Membership</p>
+              <h1 id="invite-heading">Confirming your membership…</h1>
+              <p className="invite-lead">
+                Thanks, {invite.full_name}. We are confirming your payment with EliteTee — this
+                does not unlock access from the browser return alone.
+              </p>
+              {submitInfo ? (
+                <p className="invite-info" role="status">
+                  {submitInfo}
+                </p>
+              ) : null}
+              {submitError ? (
+                <p className="invite-error" role="alert">
+                  {submitError}
+                </p>
+              ) : null}
+            </>
+          ) : surface.kind === "checkout_pending" ? (
+            <>
+              <p className="invite-eyebrow">EliteTee Membership</p>
+              <h1 id="invite-heading">Almost there</h1>
+              <p className="invite-lead">{CHECKOUT_PENDING_CONFIRMATION_MESSAGE}</p>
+              {submitError ? (
+                <p className="invite-error" role="alert">
+                  {submitError}
+                </p>
+              ) : null}
+              <div className="invite-actions" style={{ marginTop: "1.25rem" }}>
+                <button
+                  type="button"
+                  className="inside-btn inside-btn--gold invite-submit"
+                  onClick={() => void handleRetryCheckoutConfirmation()}
+                >
+                  Check membership status
+                </button>
+                {surface.catalog ? (
+                  <button
+                    type="button"
+                    className="inside-btn inside-btn--outline invite-action-button"
+                    onClick={() => {
+                      setSurface({ kind: "plan", catalog: surface.catalog! });
+                      setPlanCanceledMessage(null);
+                    }}
+                  >
+                    Back to plans
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : surface.kind === "plan" ? (
+            <MembershipPlanSelection
+              catalog={surface.catalog}
+              canceledMessage={planCanceledMessage}
+              errorMessage={submitError}
+              isSubmitting={isStartingCheckout}
+              submittingInterval={checkoutInterval}
+              onSelectInterval={(interval) => void handleSelectPlanInterval(interval)}
+            />
           ) : (
             <>
-              <p className="invite-eyebrow">Founding Member Invitation</p>
+              <p className="invite-eyebrow">
+                {inviteCopyInput ? invitationEyebrow(inviteCopyInput) : "Membership Invitation"}
+              </p>
               <h1 id="invite-heading">Welcome, {invite.full_name}</h1>
               <p className="invite-lead">
-                You&apos;ve been approved as{" "}
-                <strong>{invite.founding_member_number ?? "a founding member"}</strong>. Create your
-                private login to enter the EliteTee member portal.
+                {inviteLead?.before}
+                <strong>{inviteLead?.highlight}</strong>
+                {inviteLead?.after}
               </p>
 
               {showFollowUpActions ? (

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   finishInviteActivationAfterAuth,
   INVITE_ACTIVATION_EMAIL_MISMATCH_MESSAGE,
+  INVITE_ACTIVATION_PAYMENT_REQUIRED_MESSAGE,
   INVITE_ACTIVATION_RECOVERY_MESSAGE,
   INVITE_ACTIVATION_SUCCESS_ALREADY_ACTIVE,
   INVITE_ACTIVATION_SUCCESS_COMPLETED,
@@ -130,6 +131,66 @@ describe("finishInviteActivationAfterAuth", () => {
       ok: false,
       reason: "email_mismatch",
       message: INVITE_ACTIVATION_EMAIL_MISMATCH_MESSAGE,
+      redemption: expect.objectContaining({ completed: false }),
+    });
+  });
+
+  it("surfaces payment-required without treating the invite as consumed", async () => {
+    const tryCompleteAuthenticatedInviteRedemption = vi.fn(async () =>
+      redemption({
+        completed: false,
+        method: "invite_token",
+        error: { message: "Payment required" },
+        data: null,
+      }),
+    );
+    const fetchMemberPortalAccess = vi.fn(async () => ({
+      hasAccess: false,
+      profile: null,
+      error: null,
+    }));
+
+    await expect(
+      finishInviteActivationAfterAuth(
+        { inviteToken: "unpaid-standard-invite" },
+        { tryCompleteAuthenticatedInviteRedemption, fetchMemberPortalAccess },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      reason: "payment_required",
+      message: INVITE_ACTIVATION_PAYMENT_REQUIRED_MESSAGE,
+      redemption: expect.objectContaining({ completed: false }),
+    });
+  });
+
+  it("surfaces soft payment_required JSON from pending completion", async () => {
+    const tryCompleteAuthenticatedInviteRedemption = vi.fn(async () =>
+      redemption({
+        completed: false,
+        method: "approved_application",
+        data: {
+          completed: false,
+          reason: "payment_required",
+          payment_required: true,
+          portal_access_enabled: false,
+        },
+      }),
+    );
+    const fetchMemberPortalAccess = vi.fn(async () => ({
+      hasAccess: false,
+      profile: null,
+      error: null,
+    }));
+
+    await expect(
+      finishInviteActivationAfterAuth(undefined, {
+        tryCompleteAuthenticatedInviteRedemption,
+        fetchMemberPortalAccess,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: "payment_required",
+      message: INVITE_ACTIVATION_PAYMENT_REQUIRED_MESSAGE,
       redemption: expect.objectContaining({ completed: false }),
     });
   });

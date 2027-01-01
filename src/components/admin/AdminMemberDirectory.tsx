@@ -4,20 +4,28 @@ import {
   findApprovedApplicationForMember,
   memberHasRecoverableInvite,
 } from "../../lib/adminMemberInvites";
+import {
+  describeAdminBillingStatus,
+  type AdminMembershipBillingRow,
+} from "../../lib/membershipAdminBilling";
 import type { AdminMemberRow } from "../../lib/memberProfiles";
 import type { MembershipApplicationRecord } from "../../types/membershipApplication";
 
 type AdminMemberDirectoryProps = {
   members: AdminMemberRow[];
   approvedApplications: MembershipApplicationRecord[];
+  billingByProfileId: Record<string, AdminMembershipBillingRow>;
   isLoading: boolean;
   search: string;
   filter: "all" | "portal" | "awaiting" | "unverified";
+  billingActionPendingId: string | null;
   onSearchChange: (value: string) => void;
   onFilterChange: (value: "all" | "portal" | "awaiting" | "unverified") => void;
   onCopyInviteLink?: (application: MembershipApplicationRecord) => void;
   onCopyInvitationEmail?: (application: MembershipApplicationRecord) => void;
   onViewInvitation?: (application: MembershipApplicationRecord) => void;
+  onCompMembership: (member: AdminMemberRow) => void;
+  onGrandfatherMembership: (member: AdminMemberRow) => void;
 };
 
 function formatAdminDate(value: string) {
@@ -27,17 +35,27 @@ function formatAdminDate(value: string) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+function billingBadgeClass(kind: string) {
+  if (kind === "comped" || kind === "grandfathered") return " et-admin-badge--gold";
+  if (kind === "standard_paid" || kind === "founding_paid") return " et-admin-badge--forest";
+  return " et-admin-badge--burgundy";
+}
+
 export function AdminMemberDirectory({
   members,
   approvedApplications,
+  billingByProfileId,
   isLoading,
   search,
   filter,
+  billingActionPendingId,
   onSearchChange,
   onFilterChange,
   onCopyInviteLink,
   onCopyInvitationEmail,
   onViewInvitation,
+  onCompMembership,
+  onGrandfatherMembership,
 }: AdminMemberDirectoryProps) {
   return (
     <section className="et-admin-section" aria-labelledby="admin-member-directory-heading">
@@ -80,6 +98,10 @@ export function AdminMemberDirectory({
             const operational = describeMemberOperationalState(member);
             const application = findApprovedApplicationForMember(member, approvedApplications);
             const recoverableInvite = memberHasRecoverableInvite(member, application);
+            const billing = billingByProfileId[member.id] ?? null;
+            const billingStatus = describeAdminBillingStatus(billing);
+            const billingBusy = billingActionPendingId === member.id;
+
             return (
               <article key={member.id} className="et-admin-member-card">
                 <header className="et-admin-member-card-head">
@@ -89,17 +111,22 @@ export function AdminMemberDirectory({
                       {member.primary_club || "Club not shared"} · {member.based_in || "Location not shared"}
                     </p>
                   </div>
-                  <span
-                    className={`et-admin-badge${
-                      operational.state === "active"
-                        ? " et-admin-badge--forest"
-                        : operational.state === "unverified"
-                          ? " et-admin-badge--burgundy"
-                          : " et-admin-badge--gold"
-                    }`}
-                  >
-                    {operational.label}
-                  </span>
+                  <div className="et-admin-member-card-badges">
+                    <span
+                      className={`et-admin-badge${
+                        operational.state === "active"
+                          ? " et-admin-badge--forest"
+                          : operational.state === "unverified"
+                            ? " et-admin-badge--burgundy"
+                            : " et-admin-badge--gold"
+                      }`}
+                    >
+                      {operational.label}
+                    </span>
+                    <span className={`et-admin-badge${billingBadgeClass(billingStatus.kind)}`}>
+                      {billingStatus.label}
+                    </span>
+                  </div>
                 </header>
 
                 <dl className="et-admin-member-card-stats">
@@ -123,37 +150,73 @@ export function AdminMemberDirectory({
 
                 <p className="et-admin-member-card-email">{member.email}</p>
 
-                {recoverableInvite && application ? (
-                  <div className="et-admin-member-card-actions">
-                    {onViewInvitation ? (
-                      <button
-                        type="button"
-                        className="et-btn et-btn--secondary"
-                        onClick={() => onViewInvitation(application)}
-                      >
-                        {adminCopy.members.viewInvitation}
-                      </button>
-                    ) : null}
-                    {onCopyInviteLink ? (
-                      <button
-                        type="button"
-                        className="et-btn et-btn--forest"
-                        onClick={() => onCopyInviteLink(application)}
-                      >
-                        {adminCopy.members.copyInviteLink}
-                      </button>
-                    ) : null}
-                    {onCopyInvitationEmail ? (
-                      <button
-                        type="button"
-                        className="et-btn et-btn--secondary"
-                        onClick={() => onCopyInvitationEmail(application)}
-                      >
-                        {adminCopy.members.copyInvitationEmail}
-                      </button>
-                    ) : null}
-                  </div>
+                {billing?.billing_source === "comped" && billing.comped_reason ? (
+                  <p className="et-admin-member-card-meta">
+                    Comp reason: {billing.comped_reason}
+                    {billing.comped_by_email ? ` · ${billing.comped_by_email}` : ""}
+                    {billing.comped_expires_at
+                      ? ` · expires ${formatAdminDate(billing.comped_expires_at)}`
+                      : " · no expiry"}
+                  </p>
                 ) : null}
+
+                {billing?.billing_source === "grandfathered" ? (
+                  <p className="et-admin-member-card-meta">
+                    Grandfathered
+                    {billing.grandfathered_by_email ? ` by ${billing.grandfathered_by_email}` : ""}
+                    {billing.grandfathered_reason ? ` · ${billing.grandfathered_reason}` : ""}
+                  </p>
+                ) : null}
+
+                <div className="et-admin-member-card-actions">
+                  <button
+                    type="button"
+                    className="et-btn et-btn--secondary"
+                    disabled={billingBusy}
+                    onClick={() => onCompMembership(member)}
+                  >
+                    Comp membership
+                  </button>
+                  <button
+                    type="button"
+                    className="et-btn et-btn--secondary"
+                    disabled={billingBusy}
+                    onClick={() => onGrandfatherMembership(member)}
+                  >
+                    Grandfather
+                  </button>
+                  {recoverableInvite && application ? (
+                    <>
+                      {onViewInvitation ? (
+                        <button
+                          type="button"
+                          className="et-btn et-btn--secondary"
+                          onClick={() => onViewInvitation(application)}
+                        >
+                          {adminCopy.members.viewInvitation}
+                        </button>
+                      ) : null}
+                      {onCopyInviteLink ? (
+                        <button
+                          type="button"
+                          className="et-btn et-btn--forest"
+                          onClick={() => onCopyInviteLink(application)}
+                        >
+                          {adminCopy.members.copyInviteLink}
+                        </button>
+                      ) : null}
+                      {onCopyInvitationEmail ? (
+                        <button
+                          type="button"
+                          className="et-btn et-btn--secondary"
+                          onClick={() => onCopyInvitationEmail(application)}
+                        >
+                          {adminCopy.members.copyInvitationEmail}
+                        </button>
+                      ) : null}
+                    </>
+                  ) : null}
+                </div>
               </article>
             );
           })}

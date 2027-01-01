@@ -12,6 +12,8 @@ export type MembershipInvitePreview = {
   home_club: string | null;
   handicap: string | null;
   instagram: string | null;
+  pricing_tier: "founding" | "standard" | null;
+  billing_required: boolean | null;
 };
 
 const INVITE_TOKEN_BYTES = 32;
@@ -51,6 +53,14 @@ function normalizeInvitePreview(value: unknown): MembershipInvitePreview | null 
     home_club: row.home_club ? String(row.home_club) : null,
     handicap: row.handicap ? String(row.handicap) : null,
     instagram: row.instagram ? String(row.instagram) : null,
+    pricing_tier:
+      row.pricing_tier === "founding" || row.pricing_tier === "standard"
+        ? row.pricing_tier
+        : null,
+    billing_required:
+      row.billing_required === true || row.billing_required === false
+        ? Boolean(row.billing_required)
+        : null,
   };
 }
 

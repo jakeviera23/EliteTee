@@ -52,6 +52,7 @@ import { MemberRelationshipActions } from "./MemberRelationshipActions";
 import { BlockMemberDialog } from "../safety/BlockMemberDialog";
 import { BlockedMembersPanel } from "../safety/BlockedMembersPanel";
 import { ReportContentDialog } from "../safety/ReportContentDialog";
+import { MembershipBillingPanel } from "./MembershipBillingPanel";
 
 function ProfileEmptyState({ title, hint }: { title: string; hint: string }) {
   return (
@@ -599,6 +600,7 @@ export function GolferProfilePage({
             </div>
 
             <aside className="et-profile-aside">
+              {!isViewingOther ? <MembershipBillingPanel /> : null}
               {!isViewingOther ? <InviteGolfer variant="full" /> : null}
 
               {showGolfSection ? (

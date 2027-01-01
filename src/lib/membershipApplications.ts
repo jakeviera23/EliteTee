@@ -4,10 +4,13 @@ import type {
   MembershipApplicationStatus,
 } from "../types/membershipApplication";
 import { getDetailedInviteStatus } from "./adminOnboarding";
+import { storedInvitationDraftNeedsRebuild } from "./invitationCopy";
 import { buildInvitationEmailDraft } from "./invitationEmail";
 import { buildInviteLink, generateInviteToken } from "./membershipInvites";
 import { readStoredReferralCode, clearStoredReferralCode } from "./memberReferrals";
 import { createMemberProfileFromApproval } from "./memberProfiles";
+import { ensureStandardBillingOnApproval } from "./membershipAdminBilling";
+import { isMembershipPaidEnforcementEnabled } from "./membershipPaidEnforcement";
 import { supabase } from "./supabase";
 
 function normalizeApplication(row: Record<string, unknown>): MembershipApplicationRecord {
@@ -45,6 +48,13 @@ function normalizeApplication(row: Record<string, unknown>): MembershipApplicati
       : null,
     referral_code_used: row.referral_code_used ? String(row.referral_code_used) : null,
     referral_captured_at: row.referral_captured_at ? String(row.referral_captured_at) : null,
+    billing_required: row.billing_required === true || row.billing_required === false
+      ? Boolean(row.billing_required)
+      : undefined,
+    pricing_tier:
+      row.pricing_tier === "founding" || row.pricing_tier === "standard"
+        ? row.pricing_tier
+        : null,
     created_at: String(row.created_at ?? ""),
     updated_at: String(row.updated_at ?? ""),
   };
@@ -180,17 +190,25 @@ export async function regenerateApplicationInviteToken(applicationId: string) {
   const inviteTokenCreatedAt = new Date().toISOString();
   const invitationLink = buildInviteLink(inviteToken);
 
-  const invitationEmailDraft = application.invitation_email_draft
-    ? application.invitation_email_draft.replace(
-        /https?:\/\/[^\s]+\/invite\/[a-f0-9]+/i,
-        invitationLink,
-      )
-    : buildInvitationEmailDraft({
-        fullName: application.full_name,
-        email: application.email,
-        foundingMemberNumber: application.founding_member_number ?? "Founding Member",
-        invitationLink,
-      });
+  const copyInput = {
+    pricingTier: application.pricing_tier,
+    billingRequired: application.billing_required,
+  };
+  const invitationEmailDraft =
+    application.invitation_email_draft &&
+    !storedInvitationDraftNeedsRebuild(application.invitation_email_draft, copyInput)
+      ? application.invitation_email_draft.replace(
+          /https?:\/\/[^\s]+\/invite\/[a-f0-9]+/i,
+          invitationLink,
+        )
+      : buildInvitationEmailDraft({
+          fullName: application.full_name,
+          email: application.email,
+          foundingMemberNumber: application.founding_member_number ?? "Founding Member",
+          invitationLink,
+          pricingTier: application.pricing_tier,
+          billingRequired: application.billing_required,
+        });
 
   const { data: updatedRow, error: updateError } = await supabase
     .from("membership_applications")
@@ -320,11 +338,14 @@ export async function approveMembershipApplication(applicationId: string) {
     return { data: null, error: profileError };
   }
 
+  const paidEnforcement = isMembershipPaidEnforcementEnabled();
   const invitationEmailDraft = buildInvitationEmailDraft({
     fullName: application.full_name,
     email: application.email,
     foundingMemberNumber,
     invitationLink,
+    pricingTier: paidEnforcement ? "standard" : application.pricing_tier,
+    billingRequired: paidEnforcement ? true : application.billing_required ?? false,
   });
 
   const { data: updatedRow, error: updateError } = await supabase
@@ -340,6 +361,9 @@ export async function approveMembershipApplication(applicationId: string) {
       invitation_link: invitationLink,
       invite_token: inviteToken,
       invite_token_created_at: inviteTokenCreatedAt,
+      ...(paidEnforcement
+        ? { pricing_tier: "standard", billing_required: true }
+        : { billing_required: false }),
       updated_at: new Date().toISOString(),
     })
     .eq("id", applicationId)
@@ -348,6 +372,24 @@ export async function approveMembershipApplication(applicationId: string) {
 
   if (updateError) {
     return { data: null, error: updateError };
+  }
+
+  if (paidEnforcement && profile?.id) {
+    const billingInit = await ensureStandardBillingOnApproval({
+      applicationId,
+      memberProfileId: profile.id,
+    });
+    if (billingInit.error && import.meta.env.DEV) {
+      console.error("[approveMembershipApplication] billing init failed", billingInit.error);
+    }
+    if (billingInit.error) {
+      return {
+        data: null,
+        error: new Error(
+          `Application approved but billing setup failed: ${billingInit.error.message}`,
+        ),
+      };
+    }
   }
 
   return {

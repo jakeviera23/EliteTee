@@ -398,6 +398,13 @@
   gap: var(--et-space-2);
 }
 
+.et-admin-member-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
 .et-admin-app-card-name,
 .et-admin-member-card-name {
   margin: 0;

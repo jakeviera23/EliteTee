@@ -31,6 +31,10 @@ export type MembershipApplicationRecord = MembershipApplicationInsert & {
   referrer_member_user_id: string | null;
   referral_code_used: string | null;
   referral_captured_at: string | null;
+  /** Post-rollout: true for new standard approvals. Legacy rows may be false. */
+  billing_required?: boolean;
+  /** founding | standard. New approvals use standard. */
+  pricing_tier?: "founding" | "standard" | null;
   created_at: string;
   updated_at: string;
 };
