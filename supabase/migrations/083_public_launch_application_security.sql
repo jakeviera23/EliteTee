@@ -2,6 +2,8 @@
 -- Do not apply to production until sandbox verification and explicit approval.
 -- Safe to rerun. Does not change membership billing, Stripe, or paid enforcement.
 -- Production already has billing_required; this migration keeps public inserts on the free path.
+-- This is the canonical application-security migration. Later billing work must not
+-- replace this sanitizer or set public inserts to billing_required=true.
 
 -- ---------------------------------------------------------------------------
 -- 1. Sanitize public application inserts and reject duplicates / bursts
@@ -292,3 +294,54 @@ grant insert on table public.public_site_events to anon, authenticated;
 grant select on table public.public_site_events to authenticated;
 grant insert on table public.client_error_events to anon, authenticated;
 grant select on table public.client_error_events to authenticated;
+
+-- Keep paid onboarding off. Public inserts are also forced to billing_required=false above.
+do $$
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'membership_applications'
+      and column_name = 'billing_required'
+  ) then
+    execute 'alter table public.membership_applications alter column billing_required set default false';
+  end if;
+end $$;
+
+-- Preserve authenticated member access used by web and iOS. Do not restore anon grants.
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array[
+    'private_messages',
+    'introduction_requests',
+    'member_referral_codes',
+    'private_message_attachments',
+    'member_profiles',
+    'member_feed_posts',
+    'golf_courses',
+    'feed_post_likes',
+    'feed_post_comments',
+    'feed_post_saves',
+    'member_blocks',
+    'member_terms_acceptances',
+    'users'
+  ]
+  loop
+    if exists (
+      select 1
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public'
+        and c.relkind = 'r'
+        and c.relname = table_name
+    ) then
+      execute format(
+        'grant select, insert, update, delete on table public.%I to authenticated',
+        table_name
+      );
+    end if;
+  end loop;
+end $$;

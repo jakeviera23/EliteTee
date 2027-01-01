@@ -4,6 +4,13 @@ Internal only. This branch is `fix/public-launch-readiness`, created from `origi
 
 Do not merge or deploy without Jake's approval. Do not purchase analytics or monitoring services as part of this work.
 
+## Migration structure
+
+- `083_public_launch_application_security.sql` is the canonical application-security migration.
+- The separate billing branch now uses that same 083 file. Its old `083_membership_application_insert_hardening.sql` was removed because it set public inserts to `billing_required=true`.
+- Billing follow-up `084_keep_paid_enforcement_disabled.sql` reasserts the launch sanitizer and keeps `billing_required` default false. Paid enforcement stays off until an explicit later change.
+- Production history is still through 082. Sandbox already has the launch 083 SQL live, but 083 is not recorded in sandbox `schema_migrations`. History was not rewritten.
+
 ## What this branch changes
 
 - Public application inserts strip privileged fields and keep `billing_required=false` so invite activation stays free.
@@ -52,7 +59,9 @@ Do not merge or deploy without Jake's approval. Do not purchase analytics or mon
 
 ## Sandbox verification already completed
 
-Sandbox project `zbjcdegqqtbgrnfbwbmf` already had billing-branch schema differences, including `billing_required` defaulting to `true`. After reapplying the fixed 083:
+Sandbox project `zbjcdegqqtbgrnfbwbmf` already had billing-branch schema differences, including `billing_required` defaulting to `true`. Launch 083 SQL and billing 084 SQL are live. History was not rewritten: sandbox `schema_migrations` still ends at 081 and does not record 073, 074, 078, 082, 083, or 084.
+
+After reconciling 083 and restoring authenticated member grants:
 
 - `scripts/qa-public-launch-sandbox.mjs`: 15 passed / 0 failed
 - Legitimate apply succeeded
@@ -61,10 +70,14 @@ Sandbox project `zbjcdegqqtbgrnfbwbmf` already had billing-branch schema differe
 - Admin allowlist user could read and approve
 - Invite preview worked
 - Invite activation opened the portal for free
+- Authenticated members can read messages, introductions, feed, courses, profiles, and blocks
+- Password recovery completed on a controlled `@elitetee.club` QA account: reset email accepted, recovery token verified, password updated, and sign-in with the new password succeeded. The account was deleted afterward. Sandbox Auth rejects `.test` and `example.com` recovery emails as invalid.
 - Unit tests: 99 files, 674 passed
 - Typecheck passed
+- Production build passed
+- Mobile typecheck and 64 mobile tests passed
 - Local apply form against sandbox accepted a legitimate application, stored `billing_required=false`, and recorded first-party `apply_start` / `apply_submit` events
-- Privacy page shows the January 1, 2027 update and first-party event disclosure
+- Privacy page on this branch shows the January 1, 2027 update and first-party event disclosure
 - Login page still renders
 
 ## Production deployment plan
