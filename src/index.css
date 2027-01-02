@@ -2004,6 +2004,14 @@ button {
   gap: 1.25rem;
 }
 
+.request-form-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .request-form label {
   display: flex;
   flex-direction: column;

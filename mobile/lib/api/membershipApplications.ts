@@ -21,6 +21,14 @@ export async function submitMembershipApplication(form: MembershipApplicationFor
       code: error.code,
       message: error.message,
     });
+    const message = error.message?.toLowerCase() ?? "";
+    if (
+      message.includes("already pending review") ||
+      message.includes("too many applications") ||
+      message.includes("duplicate key")
+    ) {
+      return { error: new Error(error.message) };
+    }
     return { error };
   }
 

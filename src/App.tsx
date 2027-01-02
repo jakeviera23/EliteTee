@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { ScrollToTop } from "./components/ScrollToTop";
+import { PublicLaunchTelemetry } from "./components/PublicLaunchTelemetry";
 import { AuthEntryHandler } from "./components/AuthEntryHandler";
 import { PortalToastProvider } from "./components/member-portal/PortalToastProvider";
 import { Home } from "./pages/Home";
@@ -52,6 +53,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <PublicLaunchTelemetry />
       <AuthEntryHandler>
         <Routes>
       <Route path="/" element={<Home />} />

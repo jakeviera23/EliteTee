@@ -7,6 +7,7 @@ import { hasAcceptedCurrentTerms } from "../lib/termsAcceptance";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { RouteLoading } from "./RouteLoading";
 import { TermsAcceptanceGate } from "./TermsAcceptanceGate";
+import { trackPublicSiteEvent } from "../lib/publicLaunchTelemetry";
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const [sessionChecked, setSessionChecked] = useState(false);
@@ -62,6 +63,13 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
         if (!active) return;
         setHasPortalAccess(hasAccess);
         setPortalChecked(true);
+        if (hasAccess && typeof sessionStorage !== "undefined") {
+          const key = "elitetee_portal_entered_tracked";
+          if (!sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, "1");
+            void trackPublicSiteEvent("portal_entered");
+          }
+        }
       })
       .catch((error) => {
         console.warn("Session check failed:", error);

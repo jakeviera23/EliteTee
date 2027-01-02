@@ -17,6 +17,9 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("EliteTee render error:", error, info.componentStack);
+    void import("../lib/publicLaunchTelemetry").then(({ reportClientError }) => {
+      void reportClientError(error.message, window.location.pathname);
+    });
   }
 
   render() {
